@@ -280,11 +280,71 @@ language completes a text field.
    the fragment and removes it from history. It keeps the code in `sessionStorage` for at most
    three minutes, so it survives a sign-in round trip.
 3. Not signed in: it goes to `/login?next=/events/{id}/attendance` and comes back.
-4. It loads `GET /me/events/{id}/attendance` (profile, registration, `checkinOpen`, `closesAt`).
-5. Only an explicit button press sends `POST /me/events/{id}/attendance {challenge}`. Loading the
+4. It loads `GET /me/events/{id}/attendance` (profile, registration, `checkinOpen`, `closesAt`,
+   and from Core's ADR 0032 `checkinState`, `mode` and `opensAt`). An older Core without `mode`
+   is treated as registration-required.
+5. Who may confirm: a confirmed registration, or any signed-in member when the event's attendance
+   is **open** (Core records them as a walk-in). The page says when check-in is paused or has not
+   started yet, and shows the opening time.
+6. Only an explicit button press sends `POST /me/events/{id}/attendance {challenge}`. Loading the
    page never records attendance.
-6. Core answers with `checkedInAt`, or `NOT_REGISTERED`, `WAITLISTED`, `CHECKIN_CLOSED`,
-   `CHALLENGE_EXPIRED` or `INVALID_CHALLENGE`. Repeating the request returns the original time.
+7. Core answers with `checkedInAt` and `walkIn`, or `NOT_REGISTERED`, `WAITLISTED`,
+   `CHECKIN_CLOSED`, `CHECKIN_PAUSED`, `CHECKIN_NOT_STARTED`, `CHALLENGE_EXPIRED` or
+   `INVALID_CHALLENGE`. Repeating the request returns the original time.
+
+### Check-in pass
+
+A member can instead show their own pass to an organizer: "Show my check-in pass" on the profile
+(events section) and on the attendance page.
+[`MemberPass.tsx`](../../components/pages/events/MemberPass.tsx) loads
+`GET /me/attendance-pass` and shows the QR Core rendered (an inline PNG; `toMemberPass` refuses
+anything else). The code changes every minute and works for three, so the component fetches the
+next one at `refreshAt`; nothing is stored in the browser. The organizer scans it in Core's
+dashboard, and Core records the attendance.
+
+## Leadership
+
+`/leadership` draws the society's tree from Core (`GET /leadership`, Core ADR 0034), read on every
+visit ([`leadership.server.ts`](../../lib/core-api/leadership.server.ts)); Core shares its answer for
+30 seconds, so an appointment, a change or a revocation in the dashboard appears within about a
+minute.
+
+1. **The Board.** The Board Administration's leaders fill the first two rows (the first position's
+   holder above, the others below), without the committee's name, through the homepage's
+   [`LeadershipTree`](../../components/sections/LeadershipTree.tsx).
+2. **Committees and teams.** Each live committee follows with its Chief and Assistant Chief and its
+   active teams' leaders ([`LeadershipChart`](../../components/pages/leadership/LeadershipChart.tsx)).
+   Every position is shown, so an empty seat reads "Vacant". Arabic committee names come from a
+   translation by Core slug; teams carry their own Arabic names.
+3. **Photos and profiles.** A leader's photo comes through `/media/leaders/{id}` while they lead; a
+   leader without one shows the leaf frame's line drawing. Each name and photo links to
+   `/leadership/{id}`, their current positions; anyone not leading now is not found there.
+4. **Failure.** If Core is unavailable or its answer has any unexpected field, the page says the
+   tree is unavailable instead of showing a partial or private one.
+
+## Certificates
+
+Core issues certificates from its dashboard (Core ADR 0033); the website shows and verifies them.
+[`lib/core-api/certificates.ts`](../../lib/core-api/certificates.ts) validates every answer
+(`toOwnCertificates`, `toVerification`) and treats anything else as unavailable.
+
+1. **Library.** `/certificates` and the profile's Certificates card
+   ([`CertificatesCenter.tsx`](../../components/pages/certificates/CertificatesCenter.tsx),
+   [`CertificatesCard.tsx`](../../components/pages/profile/CertificatesCard.tsx)) load
+   `GET /me/certificates` for a signed-in member. Certificates are valid, being prepared or
+   revoked (with the replacement's number); the page searches and filters by type and status in the
+   browser. Signed out, it asks the visitor to sign in and comes back to `/certificates`.
+2. **Download.** "Download PDF" fetches `GET /me/certificates/{id}/pdf` with the session's token
+   and saves the file; Core renders it from the certificate's record each time.
+3. **Verify.** Anyone types a number on `/certificates` or opens
+   `/certificates/verify/{number}` (the QR printed on every certificate). Core answers with what the
+   certificate shows and whether it is valid, revoked or replaced, never an email; too many checks
+   from one connection are refused for a few minutes.
+4. **External recipients.** Someone outside the Society receives an email link to
+   `/certificates/download#token=…`. [`LinkDownload.tsx`](../../components/pages/certificates/LinkDownload.tsx)
+   reads the token from the fragment (it never reaches a server log), checks it with
+   `POST /certificates/download` (`check: true`), and downloads the PDF with the same request
+   without `check`. Expired links and revoked certificates say so.
 
 ## Loading, validation and error conventions
 

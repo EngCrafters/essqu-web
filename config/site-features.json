@@ -1,12 +1,16 @@
 {
   "pages": {
-    "projects": "active",
-    "events": "active",
-    "register": "active",
-    "profile": "active",
+    "events": "enabled",
+    "activities": "enabled",
+    "projects": "enabled",
+    "disciplines": "coming-soon",
+    "about": "enabled",
+    "leadership": "enabled",
     "members": "coming-soon",
     "network": "coming-soon",
-    "certificates": "coming-soon"
+    "certificates": "enabled",
+    "register": "enabled",
+    "profile": "enabled"
   },
   "profile": {
     "allowPhotoUpload": true,

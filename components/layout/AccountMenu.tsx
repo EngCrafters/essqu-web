@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { IconArrowRight } from '@/components/ui/icons'
-import { isComingSoon } from '@/content/site'
+import { isOpen } from '@/content/site'
 import { memberProfileCopy } from '@/lib/i18n/dictionaries/pages/member-profile'
 import { useMemberAccount, type MemberAccount } from '@/lib/member-auth/account'
 import { initials } from '@/lib/member-auth/initials'
@@ -32,14 +32,14 @@ export function Avatar({ account, size = 36, className }: { account: SignedIn; s
 function accountLinks(account: SignedIn, c: (typeof memberProfileCopy)['en']['account']) {
   if (account.kind === 'member') {
     return [
-      ...(isComingSoon('profile')
+      ...(!isOpen('profile')
         ? []
         : [
             { href: routes.profile, label: c.profile },
             { href: `${routes.profile}#settings`, label: c.settings },
             { href: routes.profileEvents, label: c.events },
           ]),
-      ...(isComingSoon('projects') ? [] : [{ href: routes.projectSubmit, label: c.projects }]),
+      ...(!isOpen('projects') ? [] : [{ href: routes.projectSubmit, label: c.projects }]),
     ]
   }
   if (account.kind === 'applicant') return [{ href: routes.login, label: c.application }]

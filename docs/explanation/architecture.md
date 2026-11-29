@@ -193,16 +193,19 @@ The website sets no authentication cookie and keeps no server session.
 parsed at build time by [`lib/site-features.ts`](../../lib/site-features.ts), and a typo fails the
 build.
 
-- `pages.<id>` is `active` or `coming-soon`, for `projects`, `events`, `register`, `profile`,
-  `members`, `network` and `certificates`. [`content/site.ts`](../../content/site.ts) derives
-  `COMING_SOON` from it, and each page checks `isComingSoon(id)` before rendering.
+- `pages.<id>` is `enabled`, `coming-soon` or `disabled`, for every page: `events`, `activities`,
+  `projects`, `disciplines`, `about`, `leadership`, `members`, `network`, `certificates`, `register`
+  and `profile`. [`content/site.ts`](../../content/site.ts) builds the navigation and the footer from
+  it (`siteNavigation`: disabled pages leave, Coming Soon ones are tagged "Soon"), and each page calls
+  `gatePage(id)` ([`lib/page-gate.ts`](../../lib/page-gate.ts)): the Not Found page when disabled, the Coming Soon
+  page when coming soon.
 - `profile.allowPhotoUpload` and `profile.allowProfileEditing` hide controls. Core enforces its
   own matching switches (`MEMBER_PHOTO_UPLOADS`, `MEMBER_PROFILE_EDITING`). A control shows only
   when both allow it ([`lib/core-api/member-profile.ts`](../../lib/core-api/member-profile.ts),
   `profileControls`).
 
-Current values: projects, events, register and profile are `active`; members, network and
-certificates are `coming-soon`; both profile switches are `true`. Changing them needs a commit and
+Current values: every page is `enabled` except Disciplines, Members and Network, which are
+`coming-soon`; both profile switches are `true`. Changing them needs a commit and
 a redeploy. There is no dashboard or database setting.
 
 ## Real features versus prototypes
@@ -219,7 +222,7 @@ a redeploy. There is no dashboard or database setting.
 | Project submission (`/projects/submit`)                        | Real, through Core's member project API                                          |
 | Homepage projects section                                      | Static content from `content/projects.ts` (the society's posters), not Core      |
 | Society figures on the homepage                                | Demonstration values, labelled as such (`content/stats.ts`)                      |
-| `/members`, `/network`, `/certificates` and their detail pages | Coming Soon; the full prototypes remain behind the switch and use sample records |
+| `/members`, `/network` and their detail pages                  | Coming Soon; the full prototypes remain behind the switch and use sample records |
 | `/about` yearly record, `/disciplines` member network          | Sample figures and sample members                                                |
 | Archive (`/activities`), leadership, disciplines content       | Content files                                                                    |
 

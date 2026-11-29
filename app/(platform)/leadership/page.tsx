@@ -1,102 +1,63 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ScrollReveals } from '@/components/motion/ScrollReveals'
-import { StructureTruss } from '@/components/pages/leadership/StructureTruss'
+import { LeadershipChart } from '@/components/pages/leadership/LeadershipChart'
 import styles from '@/components/pages/leadership/Leadership.module.css'
+import { ComingSoon } from '@/components/platform/ComingSoon'
 import { CtaBand, PlatformHero } from '@/components/platform/Platform'
 import { IconArrowRight } from '@/components/ui/icons'
-import { COMMITTEES, LEADERSHIP } from '@/content/structure'
+import { getLeadership } from '@/lib/core-api/leadership.server'
 import { getI18n } from '@/lib/i18n/server'
+import { gatePage } from '@/lib/page-gate'
+
+export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n()
+  if (gatePage('leadership') === 'coming-soon')
+    return { title: t.platform.comingSoon.metaTitle(t.platform.comingSoon.modules.leadership.name), description: t.platform.comingSoon.modules.leadership.note }
   return { title: t.platform.leadershipPage.metaTitle, description: t.platform.leadershipPage.metaDescription }
 }
 
+/** The society's leadership tree, from Core's current appointments (Core ADR 0034). */
 export default async function LeadershipPage() {
-  const { t, l } = await getI18n()
+  if (gatePage('leadership') === 'coming-soon') return <ComingSoon module="leadership" />
+  const { t, locale } = await getI18n()
   const c = t.platform.leadershipPage
-  const senior = [LEADERSHIP.president, ...LEADERSHIP.vicePresidents]
-  const teams = COMMITTEES.reduce((n, cm) => n + cm.teams.length, 0)
-  const filled =
-    senior.filter((p) => p.holder).length + COMMITTEES.reduce((n, cm) => n + cm.roles.filter((r) => r.holder).length, 0)
+  const tree = await getLeadership()
+  const leaders = tree ? tree.committees.reduce((n, cm) => n + cm.leaders.length + cm.teams.reduce((m, tm) => m + tm.leaders.length, 0), 0) : 0
 
   return (
     <>
-      <PlatformHero
-        eyebrow={c.eyebrow}
-        title={c.title}
-        lead={<p>{c.lead}</p>}
-        layout="stack"
-        tone="paper"
-      >
-        <p className={`preview-note ${styles.rosterNote}`}>
+      <PlatformHero eyebrow={c.eyebrow} title={c.title} lead={<p>{c.lead}</p>} layout="stack" tone="paper">
+        <p className={`preview-note ${styles.note}`}>
           <span className="status-dot" aria-hidden="true" />
-          <span>
-            {senior.some((p) => p.holder) ? (
-              <>
-                <strong>{c.rosterPartialStrong}</strong> {c.rosterPartialBody}
-              </>
-            ) : (
-              <>
-                <strong>{c.rosterStrong}</strong> {c.rosterBody}
-              </>
-            )}
-          </span>
+          <span>{c.updatedNote}</span>
         </p>
-        {LEADERSHIP.term && <p className="chip">{l(LEADERSHIP.term)}</p>}
       </PlatformHero>
 
-      <StructureTruss />
-
-      <section className="section" aria-labelledby="reading-title">
-        <div className={`container ${styles.reading}`}>
-          <div>
-            <h2 id="reading-title" className="section-title" data-reveal="heading">
-              {c.readingTitle}
-            </h2>
-            <ul className={styles.readingList} data-reveal="stagger" style={{ marginTop: 'var(--space-6)' }}>
-              <li>
-                <span className={styles.readingSwatch} data-kind="apex" aria-hidden="true" />
-                {c.readingApex}
-              </li>
-              <li>
-                <span className={styles.readingSwatch} aria-hidden="true" />
-                {c.readingChord}
-              </li>
-              <li>
-                <span className={styles.readingSwatch} data-kind="deck" aria-hidden="true" />
-                {c.readingDeck}
-              </li>
-            </ul>
-            <p className={styles.readingNote}>{c.readingNote}</p>
+      {tree === null ? (
+        <section className="section" aria-live="polite">
+          <div className="container">
+            <p role="status">
+              <strong>{c.unavailableTitle}</strong> {c.unavailableBody}
+            </p>
           </div>
-          <div>
-            <h2 className="section-title" data-reveal="heading">
-              {c.seatsTitle}
-            </h2>
-            <dl className={styles.seats} style={{ marginTop: 'var(--space-6)' }}>
-              <div>
-                <dt>{c.seats.senior}</dt>
-                <dd>{senior.length}</dd>
+        </section>
+      ) : (
+        <>
+          {leaders === 0 && (
+            <section className="section" aria-live="polite">
+              <div className="container">
+                <p role="status">
+                  <strong>{c.emptyTitle}</strong> {c.emptyBody}
+                </p>
               </div>
-              <div>
-                <dt>{c.seats.committees}</dt>
-                <dd>{COMMITTEES.length}</dd>
-              </div>
-              <div>
-                <dt>{c.seats.teams}</dt>
-                <dd>{teams}</dd>
-              </div>
-              <div>
-                <dt>{c.seats.filled}</dt>
-                <dd data-zero={filled === 0 || undefined}>{filled}</dd>
-              </div>
-            </dl>
-            <p className={styles.seatsNote}>{c.seatsNote}</p>
-          </div>
-        </div>
-      </section>
+            </section>
+          )}
+          <LeadershipChart tree={tree} locale={locale} c={c} />
+        </>
+      )}
 
       <CtaBand title={c.closingTitle} body={c.closingBody}>
         <Link href="/register" className="btn btn--on-dark">

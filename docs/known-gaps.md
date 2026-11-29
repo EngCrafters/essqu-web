@@ -42,8 +42,9 @@ Nothing here was fixed as part of the documentation task. Each item says how it 
 
 ## Missing features and incomplete flows
 
-- `/members`, `/network` and `/certificates` (and their detail pages) are Coming Soon prototypes
-  backed by sample records. No Core API exists for them.
+- `/members` and `/network` (and their detail pages) are Coming Soon prototypes backed by sample
+  records. No Core API exists for them. `/certificates` is live on Core (ADR 0033); the sample
+  certificate records remain only inside the members prototype.
 - Core's event API publishes no event type, end time, capacity counts, programme, disciplines,
   Arabic text or attendance totals. The matching designs are present but hidden.
 - Visitor and society statistics have no real data source.

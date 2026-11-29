@@ -63,16 +63,17 @@ Platform pages (`app/(platform)/`, sharing the site's navbar, footer and the dem
 | `/login`, `/forgot-password`, `/reset-password` | Member sign-in | Supabase Auth sign-in, recovery and reset on the site’s own forms; after sign-in, the person’s own membership status from Core. Signing in grants nothing by itself ([integration/MEMBER_ACCOUNTS.md](integration/MEMBER_ACCOUNTS.md)) |
 | `/members`, `/members/[id]` | The community network | Members clustered by discipline and linked by shared projects, above a filterable roll. Profile: the journey Joined → Participated → Attended → Built → Earned → Graduated |
 | `/profile`, `/profile/events` | Your profile | The same journey with private parts; attendance log (registered, attended, absent, pending), certificate eligibility, check-in passes |
-| `/certificates`, `/certificates/[id]` | The document vault | Filed prototype certificates, a verification desk (try `ES-25-0077-F1QS`), shareable verification links; large preview with mock download |
+| `/certificates` | Certificates Center | The signed-in member's certificates from Core (search, filters, PDF download) and public verification by number; `/certificates/verify/[number]` (the QR on every certificate) and `/certificates/download` (an external recipient's emailed link). `/certificates/[id]` redirects here |
 | `/network`, `/network/[id]` | Graduates who answer back | A career map (graduation year × industry) above graduate cards; mentorship request → sent → accepted. Profile: role, what they can help with, the same mentorship request (its state shared with the network page), graduates in the same field |
 
-**Coming soon.** `/projects`, `/members`, `/network` and `/certificates` are not open yet: each
+**Coming soon.** `/disciplines`, `/members` and `/network` are not open yet (every page's state is
+set in `config/site-features.json`): each
 shows a Coming Soon page (the module's drawing sheet still on the board, with a little slow
 motion). `/register` is open; its Coming Soon state (the member card turning over) returns if
 `register` is added back to the list. The switch is `COMING_SOON` in `content/site.ts`; each page's full implementation
 is still in place below the switch, so removing a module from the list brings its page back. The
 Community menu and the phone menu tag these modules "Soon". Their detail pages (`/projects/[slug]`,
-`/members/[id]`, `/network/[id]`, `/certificates/[id]`) still render.
+`/members/[id]`, `/network/[id]`) still render.
 
 Every filterable page keeps its filters in the URL (shareable, survives reload). Add
 `?state=loading`, `?state=empty` or `?state=error` to any listing to review that state.

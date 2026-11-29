@@ -1,3 +1,5 @@
+import { ComingSoon } from '@/components/platform/ComingSoon'
+import { gatePage } from '@/lib/page-gate'
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { ScrollReveals } from '@/components/motion/ScrollReveals'
@@ -10,10 +12,15 @@ import { getI18n } from '@/lib/i18n/server'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n()
+  if (gatePage('activities') === 'coming-soon') {
+    const soon = t.platform.comingSoon
+    return { title: soon.metaTitle(soon.modules.activities.name), description: soon.modules.activities.note }
+  }
   return { title: t.platform.activitiesPage.metaTitle, description: t.platform.activitiesPage.metaDescription }
 }
 
 export default async function ActivitiesPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
+  if (gatePage('activities') === 'coming-soon') return <ComingSoon module="activities" />
   const { t } = await getI18n()
   const c = t.platform.activitiesPage
   const [{ state }, entries] = await Promise.all([searchParams, getArchive()])

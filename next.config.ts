@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   distDir: process.env.ESSQU_EVENT_FLOW === 'true' ? '.next-event-flow' : '.next',
   reactStrictMode: true,
   images: {
-    localPatterns: [{ pathname: '/**', search: '' }, { pathname: '/media/events/*' }],
+    localPatterns: [{ pathname: '/**', search: '' }, { pathname: '/media/events/*' }, { pathname: '/media/leaders/*' }],
     formats: ['image/avif', 'image/webp'],
     qualities: [75, 90],
   },

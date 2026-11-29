@@ -14,7 +14,7 @@ import { ComingSoon } from '@/components/platform/ComingSoon'
 import { Monogram, SampleNotice, TitleBlock } from '@/components/platform/Platform'
 import { DisciplineLink } from '@/components/ui/DisciplineLink'
 import { IconArrowRight } from '@/components/ui/icons'
-import { isComingSoon } from '@/content/site'
+import { gatePage } from '@/lib/page-gate'
 import { DISCIPLINE_BY_ID } from '@/content/disciplines'
 import { PROJECT_STAGES } from '@/content/platform/projects'
 import { DISCIPLINE_COLOR, TECHNOLOGIES } from '@/content/platform/taxonomy'
@@ -27,7 +27,7 @@ import { routes } from '@/lib/routes'
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   const { t, l } = await getI18n()
-  if (isComingSoon('projects')) return { title: t.platform.comingSoon.metaTitle(t.platform.comingSoon.modules.projects.name) }
+  if (gatePage('projects') === 'coming-soon') return { title: t.platform.comingSoon.metaTitle(t.platform.comingSoon.modules.projects.name) }
   const result = await getPublishedProject(slug)
   if (result.status !== 'ok') return { title: t.platform.projectsPage.metaTitle }
   const { project } = result
@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
  * works, how far it has come, what has been measured or won, who built it, and how to help.
  */
 export default async function ProjectPage({ params }: { params: Promise<{ slug: string }> }) {
-  if (isComingSoon('projects')) return <ComingSoon module="projects" />
+  if (gatePage('projects') === 'coming-soon') return <ComingSoon module="projects" />
   const { slug } = await params
   const [{ t, l }, result] = await Promise.all([getI18n(), getPublishedProject(slug)])
   const c = t.platform.projectsPage

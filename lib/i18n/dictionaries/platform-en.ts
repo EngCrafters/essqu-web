@@ -150,6 +150,10 @@ export const platformEn = {
       register: { name: 'Membership', note: 'Registration for the Engineering Society opens on the platform later.' },
       events: { name: 'Events', note: 'Workshops, visits and competitions, with registration and attendance.' },
       profile: { name: 'My profile', note: 'Your membership, your details and the events and projects you take part in.' },
+      activities: { name: 'Archive', note: 'The society’s past activities, gathered by year and kind.' },
+      disciplines: { name: 'Disciplines', note: 'The engineering disciplines at the society, and the projects that bring them together.' },
+      about: { name: 'About', note: 'The society, its story and how it is organised.' },
+      leadership: { name: 'Leadership', note: 'The society’s leadership, committee by committee and team by team.' },
     },
     register: {
       eyebrow: 'Membership',

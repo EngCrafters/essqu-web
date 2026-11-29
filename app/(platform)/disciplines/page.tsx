@@ -1,3 +1,5 @@
+import { ComingSoon } from '@/components/platform/ComingSoon'
+import { gatePage } from '@/lib/page-gate'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ScrollReveals } from '@/components/motion/ScrollReveals'
@@ -13,10 +15,15 @@ import { getI18n } from '@/lib/i18n/server'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n()
+  if (gatePage('disciplines') === 'coming-soon') {
+    const soon = t.platform.comingSoon
+    return { title: soon.metaTitle(soon.modules.disciplines.name), description: soon.modules.disciplines.note }
+  }
   return { title: t.platform.disciplinesPage.metaTitle, description: t.platform.disciplinesPage.metaDescription }
 }
 
 export default async function DisciplinesPage() {
+  if (gatePage('disciplines') === 'coming-soon') return <ComingSoon module="disciplines" />
   const { t } = await getI18n()
   const c = t.platform.disciplinesPage
   const [projects, members] = await Promise.all([getProjects(), getMembers()])

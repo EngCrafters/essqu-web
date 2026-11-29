@@ -69,6 +69,13 @@ allows no credentials.
 | `member-auth/membership.ts` `fetchOwnMembership`                    | `GET /me/membership`                           | Is this account a member or an applicant?                             |
 | `member-events.ts` `fetchMemberEvent`; `AttendanceConfirmation.tsx` | `GET /me/events/{eventId}/attendance`          | Verified profile, own registration, check-in state                    |
 | `AttendanceConfirmation.tsx`                                        | `POST /me/events/{eventId}/attendance`         | Confirm attendance with the live code                                 |
+| `member-events.ts` `fetchMemberPass`; `MemberPass.tsx`              | `GET /me/attendance-pass`                      | The member's own check-in pass (token and QR), refreshed every minute |
+| `certificates.ts` `fetchOwnCertificates`; `CertificatesCenter.tsx`, `CertificatesCard.tsx` | `GET /me/certificates`                         | Own certificates (issued, being prepared, revoked)                    |
+| `certificates.ts` `downloadOwnCertificate`                          | `GET /me/certificates/{id}/pdf`                | Own issued certificate as a PDF (saved with `saveBlob`)               |
+| `certificates.ts` `verifyCertificate`; `VerifyPanel.tsx`            | `GET /certificates/verify/{number}`            | Public verification; no key, no session                               |
+| `certificates.ts` `checkCertificateLink`, `downloadWithLink`; `LinkDownload.tsx` | `POST /certificates/download`                  | External recipient's link: the token goes in the body                 |
+| `leadership.server.ts` `getLeadership`; `/leadership`, `/leadership/[id]`        | `GET /leadership`                              | The leadership tree (server side, no key); `toLeadership` fails closed |
+| `app/media/leaders/[id]/route.ts`                                                | `GET /leadership/{id}/photo`                   | A current leader's photo, proxied                                     |
 | `RegistrationPanel.tsx`                                             | `POST /me/events/{eventId}/registrations`      | Member registration                                                   |
 | `RegistrationPanel.tsx`; `member-profile.ts` `saveOwnProfile`       | `PATCH /me/profile`                            | Save the phone, or the editable profile fields                        |
 | `member-profile.ts` `fetchOwnProfile`; `account.tsx`                | `GET /me/profile`                              | Own profile and Core's feature switches                               |

@@ -7,6 +7,7 @@ import type { MemberAuthSettings } from '@/lib/member-auth/client'
 import { eventManagement } from '@/lib/i18n/dictionaries/pages/event-management'
 import { eventDateParts } from '@/lib/format'
 import type { EventView } from '@/content/platform/events'
+import { MemberPass } from './MemberPass'
 import styles from './Events.module.css'
 
 export function AttendanceConfirmation({
@@ -25,6 +26,8 @@ export function AttendanceConfirmation({
   const [loading, setLoading] = useState(true)
   const [pending, setPending] = useState(false)
   const [saved, setSaved] = useState<string | null>(null)
+  const [savedWalkIn, setSavedWalkIn] = useState(false)
+  const [showPass, setShowPass] = useState(false)
   const [challenge, setChallenge] = useState('')
   const inFlight = useRef(false)
   const storageKey = `essqu-attendance:${event.slug}`
@@ -32,6 +35,8 @@ export function AttendanceConfirmation({
   const signIn = useCallback(() => window.location.replace(`/login?next=${encodeURIComponent(returnPath)}`), [returnPath])
   const message = (code: string) => {
     if (code === 'CHECKIN_CLOSED') return c.closed
+    if (code === 'CHECKIN_PAUSED') return c.paused
+    if (code === 'CHECKIN_NOT_STARTED') return c.notStarted
     if (code === 'CHALLENGE_EXPIRED') return c.expired
     if (code === 'INVALID_CHALLENGE') return c.invalid
     if (code === 'NOT_REGISTERED') return c.notRegistered
@@ -101,7 +106,9 @@ export function AttendanceConfirmation({
     setPending(true)
     setProblem('')
     try {
-      const result = await memberCall<{ checkedInAt: string }>(authSettings, baseUrl, `/me/events/${event.slug}/attendance`, 'POST', { challenge })
+      const result = await memberCall<{ checkedInAt: string; walkIn?: boolean }>(authSettings, baseUrl, `/me/events/${event.slug}/attendance`, 'POST', {
+        challenge,
+      })
       if (!result.ok) {
         if (result.status === 401) {
           signIn()
@@ -115,6 +122,7 @@ export function AttendanceConfirmation({
         return
       }
       setSaved(result.data.checkedInAt)
+      setSavedWalkIn(result.data.walkIn === true)
       try {
         sessionStorage.removeItem(storageKey)
       } catch {
@@ -127,18 +135,28 @@ export function AttendanceConfirmation({
   }
   const attendedAt = saved ?? data?.registration?.checkedInAt
   const attended = Boolean(saved || data?.registration?.attended)
-  const eligible = data?.registration?.status === 'confirmed'
+  // ADR 0032: open attendance admits any signed-in member; an older Core sends no mode.
+  const open = data?.mode === 'open'
+  const registered = data?.registration?.status === 'confirmed'
+  const eligible = registered || open
+  const state = data?.checkinState ?? (data?.checkinOpen ? 'live' : 'closed')
   const statusText = attended
     ? c.already
-    : !data?.registration
+    : !open && !data?.registration
       ? c.notRegistered
       : !eligible
         ? c.waitlisted
-        : !data.checkinOpen
-          ? c.closed
-          : !challenge
-            ? c.missing
-            : c.confirmed
+        : state === 'paused'
+          ? c.paused
+          : state === 'scheduled'
+            ? c.notStarted
+            : !data?.checkinOpen
+              ? c.closed
+              : !challenge
+                ? c.missing
+                : registered
+                  ? c.confirmed
+                  : c.openReady
   return (
     <div className={styles.panel} style={{ maxWidth: '46rem', margin: '0 auto' }} aria-busy={loading || pending}>
       <h2 className={styles.blockTitle}>{l(event.title)}</h2>
@@ -162,6 +180,12 @@ export function AttendanceConfirmation({
             <dd dir="auto">{data.profile.name}</dd>
           </div>
         )}
+        {!attended && state === 'scheduled' && data?.opensAt && (
+          <div>
+            <dt>{c.opensAt}</dt>
+            <dd>{new Intl.DateTimeFormat(intl, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Muscat' }).format(new Date(data.opensAt))}</dd>
+          </div>
+        )}
         {attendedAt && (
           <div>
             <dt>{c.checkedInAt}</dt>
@@ -173,7 +197,7 @@ export function AttendanceConfirmation({
         <p role="status">{c.checking}</p>
       ) : (
         <p role="status" className={attended ? styles.done : undefined}>
-          {saved ? c.saved : statusText}
+          {saved ? (savedWalkIn ? c.savedWalkIn : c.saved) : statusText}
         </p>
       )}
       {problem && (
@@ -197,10 +221,16 @@ export function AttendanceConfirmation({
             {c.retry}
           </button>
         )}
+        {data && !attended && (
+          <button type="button" className="btn btn--secondary" aria-expanded={showPass} onClick={() => setShowPass((v) => !v)}>
+            {showPass ? c.passHide : c.passShow}
+          </button>
+        )}
         <Link href={`/events/${event.slug}`} className="btn btn--quiet">
           {c.eventLink}
         </Link>
       </div>
+      {data && !attended && showPass && <MemberPass authSettings={authSettings} baseUrl={baseUrl} />}
     </div>
   )
 }
