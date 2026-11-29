@@ -26,9 +26,9 @@ export interface SocialAccount {
 }
 
 export const SOCIAL_ACCOUNTS: SocialAccount[] = [
-  { platform: 'instagram', label: { en: 'Instagram', ar: 'إنستغرام' }, url: null, primary: true },
-  { platform: 'linkedin', label: { en: 'LinkedIn', ar: 'لينكدإن' }, url: null, primary: true },
-  { platform: 'x', label: { en: 'X', ar: 'إكس' }, url: null },
+  { platform: 'instagram', label: { en: 'Instagram', ar: 'إنستغرام' }, url: "https://www.instagram.com/es_squ", primary: true },
+  { platform: 'linkedin', label: { en: 'LinkedIn', ar: 'لينكدإن' }, url: "https://www.linkedin.com/in/engineering-society-522953245/", primary: true },
+  { platform: 'x', label: { en: 'X', ar: 'إكس' }, url: "https://x.com/es_squ?s=21" },
   { platform: 'youtube', label: { en: 'YouTube', ar: 'يوتيوب' }, url: null },
   { platform: 'tiktok', label: { en: 'TikTok', ar: 'تيك توك' }, url: null },
 ]

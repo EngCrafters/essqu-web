@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
  *   '@/…'           the tsconfig path alias for the repository root
  *   './x'           extensionless relative imports → x.ts / x.tsx / x/index.ts
  *   'server-only'   Next.js's build-time marker → an empty module (the tests are server code)
+ *   'next/navigation'  Next.js's CommonJS entry, which Node only finds with its extension
  */
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
@@ -24,6 +25,7 @@ function find(base) {
 
 export async function resolve(specifier, context, next) {
   if (specifier === 'server-only') return { url: SERVER_ONLY, shortCircuit: true }
+  if (specifier === 'next/navigation') return next('next/navigation.js', context)
   if (specifier.startsWith('@/')) {
     const url = find(path.join(ROOT, specifier.slice(2)))
     if (url) return { url, shortCircuit: true }

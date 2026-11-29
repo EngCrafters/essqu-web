@@ -17,7 +17,19 @@ import { safeMemberReturn } from '@/lib/member-auth/return-path'
 import { PAGE_IDS, parseSiteFeatures, SITE_FEATURES } from '@/lib/site-features'
 
 const valid = {
-  pages: { projects: 'active', events: 'active', register: 'active', profile: 'active', members: 'coming-soon', network: 'coming-soon', certificates: 'coming-soon' },
+  pages: {
+    events: 'enabled',
+    activities: 'enabled',
+    projects: 'enabled',
+    disciplines: 'coming-soon',
+    about: 'enabled',
+    leadership: 'disabled',
+    members: 'coming-soon',
+    network: 'coming-soon',
+    certificates: 'coming-soon',
+    register: 'enabled',
+    profile: 'enabled',
+  },
   profile: { allowPhotoUpload: true, allowProfileEditing: false },
 }
 
@@ -33,14 +45,17 @@ describe('config/site-features.json', () => {
 
   it('reads a complete configuration', () => {
     const parsed = parseSiteFeatures(valid)
-    assert.equal(parsed.pages.profile, 'active')
+    assert.equal(parsed.pages.profile, 'enabled')
+    assert.equal(parsed.pages.leadership, 'disabled')
     assert.equal(parsed.pages.members, 'coming-soon')
     assert.deepEqual(parsed.profile, { allowPhotoUpload: true, allowProfileEditing: false })
   })
 
   it('fails the build on a typo instead of opening a page', () => {
     assert.throws(() => parseSiteFeatures({ ...valid, pages: { ...valid.pages, events: 'on' } }), /pages\.events/)
-    assert.throws(() => parseSiteFeatures({ ...valid, pages: { ...valid.pages, profil: 'active' } }), /unknown pages profil/)
+    assert.throws(() => parseSiteFeatures({ ...valid, pages: { ...valid.pages, profil: 'enabled' } }), /unknown pages profil/)
+    // The former "active" state is refused, so an old configuration fails loudly.
+    assert.throws(() => parseSiteFeatures({ ...valid, pages: { ...valid.pages, events: 'active' } }), /pages\.events must be "enabled", "coming-soon" or "disabled"/)
     assert.throws(() => parseSiteFeatures({ ...valid, pages: { ...valid.pages, profile: undefined } }), /pages\.profile/)
     assert.throws(() => parseSiteFeatures({ ...valid, profile: { allowPhotoUpload: 'yes', allowProfileEditing: true } }), /allowPhotoUpload/)
     assert.throws(() => parseSiteFeatures(null), /required/)
@@ -63,6 +78,7 @@ describe('navbar avatar initials', () => {
 describe('sign-in return to the profile', () => {
   it('allows exactly /profile', () => {
     assert.equal(safeMemberReturn('/profile'), '/profile')
+    assert.equal(safeMemberReturn('/certificates'), '/certificates')
     for (const bad of ['/profile?x=1', '/profile/../admin', '//evil.example/profile', 'https://evil.example/profile', '/profile#settings'])
       assert.equal(safeMemberReturn(bad), null, bad)
   })
@@ -80,6 +96,7 @@ describe('profile edits', () => {
     consentVersion: '2026-11-v2',
     approval: 'review' as const,
     accountActivation: 'email_confirmation' as const,
+    committees: [],
   }
   const draft = { phone: '+968 9123 4567',
     category: 'university_student',

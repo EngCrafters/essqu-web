@@ -100,10 +100,10 @@ describe('public project presentation contract', () => {
 })
 
 describe('developer-controlled page visibility', () => {
-  it('activates Projects and registration, retaining the selected unfinished pages', () => {
+  it('opens Projects and registration, and keeps Disciplines, Members and Network coming soon', () => {
     assert.equal(isComingSoon('projects'), false)
     assert.equal(isComingSoon('register'), false)
-    assert.deepEqual(COMING_SOON, ['members', 'network', 'certificates'])
+    assert.deepEqual(COMING_SOON, ['disciplines', 'members', 'network'])
     for (const page of COMING_SOON) assert.equal(upcomingAt(`/${page}`), page)
     assert.equal(upcomingAt('/projects'), undefined)
     assert.equal(upcomingAt('/events'), undefined)

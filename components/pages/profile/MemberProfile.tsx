@@ -8,7 +8,7 @@ import { DisciplineLink } from '@/components/ui/DisciplineLink'
 import { IconArrowRight } from '@/components/ui/icons'
 import { DISCIPLINE_BY_ID } from '@/content/disciplines'
 import { DISCIPLINE_COLOR, SKILLS } from '@/content/platform/taxonomy'
-import { isComingSoon } from '@/content/site'
+import { isOpen } from '@/content/site'
 import { fetchMemberProjects, type ProjectRecord } from '@/lib/core-api/member-projects'
 import {
   fetchOwnProfile,
@@ -28,6 +28,8 @@ import { useMemberAccount } from '@/lib/member-auth/account'
 import { routes } from '@/lib/routes'
 import { SITE_FEATURES } from '@/lib/site-features'
 import { AccountSettings } from './AccountSettings'
+import { CertificatesCard } from './CertificatesCard'
+import { CheckInPassCard } from './CheckInPassCard'
 import { EmailPreferences } from './EmailPreferences'
 import { PhotoControl, type PhotoOutcome } from './PhotoControl'
 import { ProfileDetails } from './ProfileDetails'
@@ -68,7 +70,7 @@ export function MemberProfile({ authSettings, coreBase, options }: { authSetting
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const memberId = account.status === 'signed-in' && account.kind === 'member' ? account.userId : null
   const key = memberId ? `${memberId}:${attempt}` : null
-  const projectsOn = !isComingSoon('projects')
+  const projectsOn = isOpen('projects')
 
   useEffect(() => {
     if (!key || !authSettings || !coreBase) return
@@ -221,8 +223,8 @@ function OwnProfileView({
   const profile = data.profile
   const registrations = data.registrations ?? []
   const projects = data.projects ?? []
-  const projectsOn = !isComingSoon('projects')
-  const eventsOn = !isComingSoon('events')
+  const projectsOn = isOpen('projects')
+  const eventsOn = isOpen('events')
   const { canEdit, canUpload } = profileControls(SITE_FEATURES.profile, profile.features)
   const keyColor = profile.discipline ? DISCIPLINE_COLOR[profile.discipline] : 'var(--brand-primary)'
   const now = data.loadedAt // upcoming and past as of loading, not of each render
@@ -470,7 +472,9 @@ function OwnProfileView({
                 {past.length > 0 && <EventRows label={c.events.past} rows={past} linked={eventsOn} />}
               </>
             )}
+            {eventsOn && <CheckInPassCard authSettings={authSettings} coreBase={coreBase} />}
           </div>
+          {isOpen('certificates') && <CertificatesCard authSettings={authSettings} coreBase={coreBase} />}
           {projectsOn && (
             <div id="projects">
               <div className={m.sectionHead}>

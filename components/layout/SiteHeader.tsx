@@ -253,6 +253,7 @@ function PrimaryLinks({ pathname }: { pathname: string }) {
         <li key={page.href} className={page.id === 'about' ? styles.wideOnly : undefined}>
           <Link href={page.href} className={styles.link} aria-current={isWithin(pathname, page.href) ? 'page' : undefined}>
             {t.nav.links[page.id]}
+            <Soon href={page.href} />
           </Link>
         </li>
       ))}

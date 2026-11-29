@@ -3,6 +3,7 @@
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import Link from 'next/link'
 import { useRef } from 'react'
 import { LEADERSHIP, type Position } from '@/content/structure'
 import { useI18n } from '@/components/i18n/I18nProvider'
@@ -15,8 +16,8 @@ gsap.registerPlugin(ScrollTrigger, useGSAP)
 function Profile({ position, size, bilingual }: { position: Position; size: 'lg' | 'md'; bilingual: boolean }) {
   const { t, l, locale } = useI18n()
   const holder = position.holder
-  return (
-    <div className={styles.profile} data-portrait-host="" data-vacant={!holder || undefined}>
+  const body = (
+    <>
       <Portrait
         person={holder}
         alt={holder?.portrait ? l(holder.portrait.alt) : ''}
@@ -36,6 +37,16 @@ function Profile({ position, size, bilingual }: { position: Position; size: 'lg'
         <p className={styles.name}>{holder ? l(holder.name) : t.leadership.nameToBeAnnounced}</p>
         {position.responsibility && <p className={styles.responsibility}>{l(position.responsibility)}</p>}
       </div>
+    </>
+  )
+  // A holder with a public profile links to it (the leadership tree); elsewhere the profile is plain.
+  return position.href && holder ? (
+    <Link href={position.href} className={styles.profile} data-portrait-host="" data-profile-link="">
+      {body}
+    </Link>
+  ) : (
+    <div className={styles.profile} data-portrait-host="" data-vacant={!holder || undefined}>
+      {body}
     </div>
   )
 }
@@ -44,7 +55,16 @@ function Profile({ position, size, bilingual }: { position: Position; size: 'lg'
  * President above, three Vice Presidents beneath, joined by fine connectors. A nested list, so
  * the hierarchy is real structure; the lines are decoration and draw in order on arrival.
  */
-export function LeadershipTree({ leadership = LEADERSHIP, bilingual = false }: { leadership?: typeof LEADERSHIP; bilingual?: boolean }) {
+export function LeadershipTree({
+  leadership = LEADERSHIP,
+  bilingual = false,
+  labels,
+}: {
+  leadership?: typeof LEADERSHIP
+  bilingual?: boolean
+  /** Accessible names of the two rows, when they are not the President and Vice Presidents. */
+  labels?: { root: string; second: string }
+}) {
   const rootRef = useRef<HTMLDivElement>(null)
   const { t, dir } = useI18n()
 
@@ -90,7 +110,7 @@ export function LeadershipTree({ leadership = LEADERSHIP, bilingual = false }: {
 
   return (
     <div ref={rootRef} className={styles.tree}>
-      <ul className={styles.root} aria-label={t.leadership.seniorLeadership}>
+      <ul className={styles.root} aria-label={labels?.root ?? t.leadership.seniorLeadership}>
         <li className={styles.top}>
           <div className={styles.president} data-part="president">
             <Profile position={leadership.president} size="lg" bilingual={bilingual} />
@@ -98,7 +118,7 @@ export function LeadershipTree({ leadership = LEADERSHIP, bilingual = false }: {
           <span className={styles.stem} data-part="stem" aria-hidden="true" />
           <div className={styles.branch}>
             <span className={styles.bar} data-part="bar" aria-hidden="true" />
-            <ul className={styles.vps} aria-label={t.leadership.vicePresidents}>
+            <ul className={styles.vps} aria-label={labels?.second ?? t.leadership.vicePresidents}>
               {leadership.vicePresidents.map((vp) => (
                 <li key={vp.id} className={styles.vp}>
                   <span className={styles.drop} data-part="drop" aria-hidden="true" />

@@ -15,6 +15,7 @@ Nothing here was fixed as part of the documentation task. Each item says how it 
 | 6   | **No browser end-to-end tests in this repository.** Cross-application browser suites live in Core (`tests/event-flow`, `tests/profile-flow`, `tests/project-flow`, `tests/admin-flow`).                                                                                                                              | **Source**                                                                                        |
 | 7   | **Development Cycle 2 needs the new Core first** (Core ADRs 0025 and 0026). Committee-level leadership needs Core with migration 0034 (applied to staging on 2026-11-20): against an older Core the request form sends `teamId: null`, which it refuses. Against a Core or database without migration 0033 (staging was at schema 32 until 0033 was applied there on 2026-11-20), `/register` shows "The application form couldn’t be loaded" with Try again, and each profile card (SQU verification, committee leadership) shows its own error with a reference. | **Source** |
 | 8   | **Verification and leadership decisions are not emailed.** Members see them on `/profile` at their next visit. | **Source**; Core ADR 0025 open decision 5 |
+| 9   | **Committee enrollment needs Core migration 0045** (Core ADR 0036). Against a Core without it, `/register`'s second step offers the Society only. Committee and team descriptions appear once administrators write them on the dashboard; until then the cards say "No description yet". A registrant cannot change the committee choice after submitting. | **Source** |
 
 ## Documentation inconsistencies
 
@@ -42,8 +43,9 @@ Nothing here was fixed as part of the documentation task. Each item says how it 
 
 ## Missing features and incomplete flows
 
-- `/members`, `/network` and `/certificates` (and their detail pages) are Coming Soon prototypes
-  backed by sample records. No Core API exists for them.
+- `/members` and `/network` (and their detail pages) are Coming Soon prototypes backed by sample
+  records. No Core API exists for them. `/certificates` is live on Core (ADR 0033); the sample
+  certificate records remain only inside the members prototype.
 - Core's event API publishes no event type, end time, capacity counts, programme, disciplines,
   Arabic text or attendance totals. The matching designs are present but hidden.
 - Visitor and society statistics have no real data source.

@@ -1042,3 +1042,28 @@
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
+
+/* The member's live check-in pass (Core ADR 0032): a QR that changes every minute. */
+.memberPass {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-card);
+  text-align: center;
+}
+
+.memberPass img {
+  width: min(100%, 240px);
+  height: auto;
+  border-radius: 8px;
+  background: #fff;
+  image-rendering: pixelated;
+}
+
+.memberPassTitle,
+.memberPassName {
+  margin: 0;
+  font-weight: 600;
+}

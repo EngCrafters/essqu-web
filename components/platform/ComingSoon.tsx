@@ -17,6 +17,10 @@ const SHEET_CODE: Record<UpcomingModule, string> = {
   certificates: 'ES-CRT-01',
   register: 'ES-MEM-01',
   profile: 'ES-PRF-01',
+  activities: 'ES-ARC-01',
+  disciplines: 'ES-DSC-01',
+  about: 'ES-ABT-01',
+  leadership: 'ES-LDR-01',
 }
 
 /**
@@ -169,6 +173,10 @@ const STAR = Array.from({ length: 10 }, (_, i) => {
   return `${r2(200 + Math.cos(a) * r)} ${r2(178 + Math.sin(a) * r)}`
 }).join('L')
 
+/** The disciplines floor plan's seven rooms. */
+const ROOMS_X = [121, 177, 223, 279, 121, 279, 200]
+const ROOMS_Y = [87, 77, 77, 87, 199, 199, 199]
+
 function Glyph({ module }: { module: UpcomingModule }) {
   if (module === 'projects') {
     return (
@@ -257,6 +265,68 @@ function Glyph({ module }: { module: UpcomingModule }) {
         ))}
         <circle cx="302" cy="112" r="15" className={`${styles.ring} ${styles.pulse}`} />
         <circle cx="302" cy="112" r="6" className={styles.accentFill} />
+      </g>
+    )
+  }
+  if (module === 'disciplines') {
+    // A floor plan of seven rooms around a hall, one per discipline, the hall's door lit.
+    return (
+      <g>
+        <rect x="88" y="58" width="224" height="170" className={styles.ink} />
+        <path d="M88 116H154V58M246 58V116H312M88 170H154V228M246 228V170H312M154 116V170M246 116V170M200 58V96" className={styles.thin} />
+        <rect x="154" y="116" width="92" height="54" className={styles.ink} />
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+          <circle
+            key={i}
+            cx={ROOMS_X[i]}
+            cy={ROOMS_Y[i]}
+            r="5"
+            className={`${styles.inkFill} ${styles.node}`}
+            style={{ '--n': i } as CSSProperties}
+          />
+        ))}
+        <path d="M190 170h20" className={styles.accent} />
+        <circle cx="200" cy="143" r="12" className={`${styles.ring} ${styles.pulse}`} />
+        <circle cx="200" cy="143" r="4" className={styles.accentFill} />
+        <path d="M88 244H312M88 238v12M312 238v12" className={styles.dimension} />
+      </g>
+    )
+  }
+  if (module === 'leadership') {
+    // An organisational tree: one seat, two below it, then the committees' row.
+    const row = [104, 152, 200, 248, 296]
+    return (
+      <g>
+        <path d="M200 92V112M152 112H248M152 112V132M248 112V132M200 152V176M104 176H296" className={styles.link} />
+        {row.map((x) => (
+          <path key={x} d={`M${x} 176V194`} className={styles.link} />
+        ))}
+        <circle cx="200" cy="76" r="16" className={`${styles.ring} ${styles.pulse}`} />
+        <circle cx="200" cy="76" r="7" className={styles.accentFill} />
+        {[152, 248].map((x, i) => (
+          <circle key={x} cx={x} cy="144" r="11" className={`${styles.inkFill} ${styles.node}`} style={{ '--n': i } as CSSProperties} />
+        ))}
+        {row.map((x, i) => (
+          <rect key={x} x={x - 17} y="194" width="34" height="24" className={`${styles.ink} ${styles.node}`} style={{ '--n': i + 2 } as CSSProperties} />
+        ))}
+        <path d="M200 144V152" className={styles.link} />
+        <path d="M88 240H312M88 234v12M312 234v12" className={styles.dimension} />
+      </g>
+    )
+  }
+  if (module === 'about' || module === 'activities') {
+    // An archive drawer of filed sheets, the front one lifted.
+    return (
+      <g>
+        <path d="M96 118H304V226H96Z" className={styles.ink} />
+        <path d="M184 150H216" className={styles.ink} />
+        {[0, 1, 2].map((i) => (
+          <rect key={i} x={118 + i * 10} y={70 + i * 12} width={164 - i * 20} height="48" className={i === 2 ? styles.paperFill : styles.thin} />
+        ))}
+        <rect x="138" y="94" width="124" height="48" className={styles.ink} />
+        <rect x="152" y="106" width="64" height="4" className={styles.accentFill} />
+        <rect x="152" y="118" width="96" height="3" className={styles.soft} />
+        <path d="M96 244H304M96 238v12M304 238v12" className={styles.dimension} />
       </g>
     )
   }

@@ -27,7 +27,19 @@ export const DOCUMENT_ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf'
 export const MAX_IMAGE_SIDE = 2000
 export const SUBMIT_TIMEOUT_MS = 90_000
 
-export type ApplicationField = 'fullName' | 'email' | 'category' | 'institution' | 'institutionName' | 'academicYear' | 'discipline' | 'interests' | 'consent'
+export type ApplicationField =
+  | 'fullName'
+  | 'email'
+  | 'category'
+  | 'institution'
+  | 'institutionName'
+  | 'academicYear'
+  | 'discipline'
+  | 'interests'
+  | 'consent'
+  // Core ADR 0036: the committee (and team) chosen in the second step.
+  | 'committee'
+  | 'team'
 export type DocumentProblem = 'required' | 'unsupported-type' | 'too-large' | 'unreadable'
 export type DocumentKind = 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf'
 
@@ -100,6 +112,9 @@ export interface MembershipValues {
   academicYear: string
   discipline: string
   interests: string[]
+  /** Core ADR 0036: a committee id, or empty for the Society only; a team id or empty. */
+  committee?: string
+  team?: string
 }
 
 /**
@@ -118,6 +133,10 @@ export function membershipFormData(values: MembershipValues, category: CategoryO
   if (category.academicYear) form.set('academicYear', values.academicYear)
   form.set('discipline', values.discipline)
   for (const interest of values.interests) form.append('interests', interest)
+  if (values.committee) {
+    form.set('committee', values.committee)
+    if (values.team) form.set('team', values.team)
+  }
   form.set('consent', 'true')
   form.set('consentVersion', MEMBERSHIP_CONSENT_VERSION)
   return form
@@ -130,7 +149,19 @@ export type MembershipOutcome =
   | { kind: 'rate-limited'; retryAfterSeconds: number | null }
   | { kind: 'unavailable' }
 
-const FIELDS: readonly ApplicationField[] = ['fullName', 'email', 'category', 'institution', 'institutionName', 'academicYear', 'discipline', 'interests', 'consent']
+const FIELDS: readonly ApplicationField[] = [
+  'fullName',
+  'email',
+  'category',
+  'institution',
+  'institutionName',
+  'academicYear',
+  'discipline',
+  'interests',
+  'consent',
+  'committee',
+  'team',
+]
 const TOKEN = /^[A-Za-z0-9_-]{43}$/
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -246,10 +277,37 @@ export async function setUpImmediateAccount(baseUrl: string, statusToken: string
   }
 }
 
+/** Core ADR 0036: the committee request a registration made, and where it stands. */
+export type Enrollment = {
+  committee: { en: string; ar: string | null }
+  team: { en: string; ar: string | null } | null
+  status: 'pending' | 'approved' | 'declined' | 'cancelled'
+}
+
 export type ApplicationStatus =
-  | { kind: 'status'; status: 'pending_review' | 'approved' | 'rejected'; activated: boolean; submittedAt: string }
+  | {
+      kind: 'status'
+      status: 'pending_review' | 'approved' | 'rejected'
+      activated: boolean
+      submittedAt: string
+      /** Core ADR 0030: how the account was activated, so the page never says otherwise. */
+      accountActivation: AccountActivation
+      enrollment: Enrollment | null
+    }
   | { kind: 'not-found' }
   | { kind: 'unavailable' }
+
+const nameOf = (v: unknown) =>
+  isRecord(v) && typeof v.en === 'string' && v.en.trim() ? { en: v.en, ar: typeof v.ar === 'string' && v.ar.trim() ? v.ar : null } : null
+
+/** Core's enrollment → the page's, or null when absent or malformed. Pure, so it is tested. */
+export function toEnrollment(value: unknown): Enrollment | null {
+  if (!isRecord(value)) return null
+  const committee = nameOf(value.committee)
+  const status = value.status
+  if (!committee || (status !== 'pending' && status !== 'approved' && status !== 'declined' && status !== 'cancelled')) return null
+  return { committee, team: nameOf(value.team), status }
+}
 
 /** The applicant's own status, by the token kept in this browser. The token travels in the body. */
 export async function fetchApplicationStatus(baseUrl: string, statusToken: string, fetchImpl: typeof fetch = fetch): Promise<ApplicationStatus> {
@@ -270,7 +328,14 @@ export async function fetchApplicationStatus(baseUrl: string, statusToken: strin
     const status = data.status
     if ((status !== 'pending_review' && status !== 'approved' && status !== 'rejected') || typeof data.submittedAt !== 'string')
       return { kind: 'unavailable' }
-    return { kind: 'status', status, activated: data.activated === true, submittedAt: data.submittedAt }
+    return {
+      kind: 'status',
+      status,
+      activated: data.activated === true,
+      submittedAt: data.submittedAt,
+      accountActivation: data.accountActivation === 'immediate' ? 'immediate' : 'email_confirmation',
+      enrollment: toEnrollment(data.enrollment),
+    }
   } catch {
     return { kind: 'unavailable' }
   }

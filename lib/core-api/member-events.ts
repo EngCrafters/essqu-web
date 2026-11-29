@@ -4,10 +4,17 @@ import { fetchOwnMembership } from '@/lib/member-auth/membership'
 export type MemberProfile = { name: string; email: string; phone: string | null }
 export type MemberEvent = {
   profile: MemberProfile
-  registration: { status: 'confirmed' | 'waitlisted'; attended: boolean; checkedInAt: string | null } | null
+  registration: { status: 'confirmed' | 'waitlisted'; attended: boolean; checkedInAt: string | null; walkIn?: boolean } | null
+  /** True only while the session is live. */
   checkinOpen: boolean
   closesAt: string | null
+  /** Core's ADR 0032 fields; absent from an older Core, which behaves as registration_required. */
+  checkinState?: 'closed' | 'scheduled' | 'live' | 'paused'
+  mode?: 'registration_required' | 'open'
+  opensAt?: string | null
 }
+/** The member's own check-in pass (Core ADR 0032): a token that changes every minute, as a QR. */
+export type MemberPass = { name: string; token: string; qr: string; refreshAt: string; validMinutes: number }
 export type MemberResult<T> = { ok: true; data: T } | { ok: false; code: string; status: number; retryAfterSeconds?: number; requestId?: string }
 
 export const normalizePhone = (value: string): string | null => {
@@ -85,4 +92,29 @@ export async function fetchMemberEvent(settings: MemberAuthSettings, base: strin
   } catch {
     return { ok: false, code: 'UNAVAILABLE', status: 503 }
   }
+}
+
+/** Core's pass answer as the page uses it: a PNG data URL only, never a remote image. Pure, so it is tested. */
+export function toMemberPass(value: unknown): MemberPass | null {
+  if (!value || typeof value !== 'object') return null
+  const d = value as Record<string, unknown>
+  if (
+    typeof d.name !== 'string' ||
+    typeof d.token !== 'string' ||
+    !/^ESSQU-P1\.[0-9a-f-]{36}\.[0-9a-f]{32}$/.test(d.token) ||
+    typeof d.qr !== 'string' ||
+    !/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(d.qr) ||
+    typeof d.refreshAt !== 'string' ||
+    !Number.isFinite(Date.parse(d.refreshAt))
+  )
+    return null
+  return { name: d.name, token: d.token, qr: d.qr, refreshAt: d.refreshAt, validMinutes: typeof d.validMinutes === 'number' ? d.validMinutes : 3 }
+}
+
+/** The signed-in member's current pass. A malformed answer is treated as unavailable. */
+export async function fetchMemberPass(settings: MemberAuthSettings, base: string, fetchImpl: typeof fetch = fetch): Promise<MemberResult<MemberPass>> {
+  const result = await memberCall<unknown>(settings, base, '/me/attendance-pass', 'GET', undefined, fetchImpl)
+  if (!result.ok) return result
+  const pass = toMemberPass(result.data)
+  return pass ? { ok: true, data: pass } : { ok: false, code: 'UNAVAILABLE', status: 503 }
 }

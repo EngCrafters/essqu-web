@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { PlatformHero } from '@/components/platform/Platform'
 import { ProjectSubmission } from '@/components/pages/projects/ProjectSubmission'
 import { ComingSoon } from '@/components/platform/ComingSoon'
-import { isComingSoon } from '@/content/site'
+import { gatePage } from '@/lib/page-gate'
 import { getRegistrationBaseUrl } from '@/lib/core-api/events.server'
 import { getMemberAuthConfig } from '@/lib/member-auth/config.server'
 import { getI18n } from '@/lib/i18n/server'
@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { robots: { index: false, follow: false }, referrer: 'no-referrer' }
 
 export default async function SubmitProjectPage() {
-  if (isComingSoon('projects')) return <ComingSoon module="projects" />
+  if (gatePage('projects') === 'coming-soon') return <ComingSoon module="projects" />
   const { l } = await getI18n()
   return (
     <>

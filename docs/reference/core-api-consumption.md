@@ -20,7 +20,7 @@ lib/core-api/
   registration.ts      browser: guest registration
   membership.ts        browser: membership application (category fields) and status token
   membership-options.ts          categories and institutions: types and validation (Core ADR 0025)
-  membership-options.server.ts   getMembershipOptions(): GET /membership-options, no key, cached 5 min
+  membership-options.server.ts   getMembershipOptions(): cached 5 min (profile); getFreshMembershipOptions(): no-store (/register)
   member-roles.ts      browser: SQU verification and leadership (two independent profile cards)
   member-events.ts     browser: memberCall() helper, member attendance and registration
   member-profile.ts    browser: own profile, photo, corrections, own registrations
@@ -62,13 +62,20 @@ allows no credentials.
 | `events.server.ts` `getCoreEvent`                                   | `GET /events/{eventId}`                        | One published event                                                   |
 | `app/media/events/[eventId]/route.ts`                               | `GET /events/{eventId}/image?v=…`              | Event cover bytes                                                     |
 | `registration.ts` `submitRegistration`                              | `POST /events/{eventId}/registrations`         | Guest registration                                                    |
-| `membership-options.server.ts` `getMembershipOptions`               | `GET /membership-options`                      | Categories, institutions, consent version, `approval` (`automatic` or `review`, wording only) (server; `/register`, `/profile`) |
-| `membership.ts` `submitMembershipApplication`                       | `POST /membership-applications`                | Membership application (text fields only; no ID, no card); 201 `status` is `approved` under Core's automatic policy |
+| `membership-options.server.ts` `getMembershipOptions`, `getFreshMembershipOptions` | `GET /membership-options`       | Categories, institutions, consent version, `approval`, `accountActivation` and (Core ADR 0036) `committees` with their teams and registration settings; fresh for `/register`, five minutes for `/profile` |
+| `membership.ts` `submitMembershipApplication`                       | `POST /membership-applications`                | Membership application (text fields only; no ID, no card), with an optional `committee` and `team` (Core ADR 0036); 201 `status` is `approved` under Core's automatic policy; 422 `closed` when the committee or team stopped accepting registrations |
 | `membership.ts` `setUpImmediateAccount`                             | `POST /membership-applications/account`        | Immediate account activation (Core ADR 0030): one-time sign-in token  |
-| `membership.ts` `fetchApplicationStatus`                            | `POST /membership-applications/status`         | Applicant's status by token                                           |
+| `membership.ts` `fetchApplicationStatus`                            | `POST /membership-applications/status`         | Applicant's status by token, with the account activation mode and the committee request |
 | `member-auth/membership.ts` `fetchOwnMembership`                    | `GET /me/membership`                           | Is this account a member or an applicant?                             |
 | `member-events.ts` `fetchMemberEvent`; `AttendanceConfirmation.tsx` | `GET /me/events/{eventId}/attendance`          | Verified profile, own registration, check-in state                    |
 | `AttendanceConfirmation.tsx`                                        | `POST /me/events/{eventId}/attendance`         | Confirm attendance with the live code                                 |
+| `member-events.ts` `fetchMemberPass`; `MemberPass.tsx`              | `GET /me/attendance-pass`                      | The member's own check-in pass (token and QR), refreshed every minute |
+| `certificates.ts` `fetchOwnCertificates`; `CertificatesCenter.tsx`, `CertificatesCard.tsx` | `GET /me/certificates`                         | Own certificates (issued, being prepared, revoked)                    |
+| `certificates.ts` `downloadOwnCertificate`                          | `GET /me/certificates/{id}/pdf`                | Own issued certificate as a PDF (saved with `saveBlob`)               |
+| `certificates.ts` `verifyCertificate`; `VerifyPanel.tsx`            | `GET /certificates/verify/{number}`            | Public verification; no key, no session                               |
+| `certificates.ts` `checkCertificateLink`, `downloadWithLink`; `LinkDownload.tsx` | `POST /certificates/download`                  | External recipient's link: the token goes in the body                 |
+| `leadership.server.ts` `getLeadership`; `/leadership`, `/leadership/[id]`        | `GET /leadership`                              | The leadership tree (server side, no key); `toLeadership` fails closed |
+| `app/media/leaders/[id]/route.ts`                                                | `GET /leadership/{id}/photo`                   | A current leader's photo, proxied                                     |
 | `RegistrationPanel.tsx`                                             | `POST /me/events/{eventId}/registrations`      | Member registration                                                   |
 | `RegistrationPanel.tsx`; `member-profile.ts` `saveOwnProfile`       | `PATCH /me/profile`                            | Save the phone, or the editable profile fields                        |
 | `member-profile.ts` `fetchOwnProfile`; `account.tsx`                | `GET /me/profile`                              | Own profile and Core's feature switches                               |

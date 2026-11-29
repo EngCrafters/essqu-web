@@ -140,15 +140,24 @@ read Core's `GET /membership-options` with the existing `CORE_API_BASE_URL` and
 
 ## Feature flags: `config/site-features.json`
 
-| Key                                                    | Values                   | Effect                                                                      |
-| ------------------------------------------------------ | ------------------------ | --------------------------------------------------------------------------- |
-| `pages.projects`                                       | `active` / `coming-soon` | `/projects`, `/projects/[slug]`, `/projects/submit`, the account menu entry |
-| `pages.events`                                         | `active` / `coming-soon` | `/events`, `/events/[slug]`, attendance                                     |
-| `pages.register`                                       | `active` / `coming-soon` | `/register` (Coming Soon shows the turning member card)                     |
-| `pages.profile`                                        | `active` / `coming-soon` | `/profile` and its account-menu entries                                     |
-| `pages.members`, `pages.network`, `pages.certificates` | `active` / `coming-soon` | The prototype community modules                                             |
-| `profile.allowPhotoUpload`                             | `true` / `false`         | Shows photo upload when Core's `MEMBER_PHOTO_UPLOADS` also allows it        |
-| `profile.allowProfileEditing`                          | `true` / `false`         | Shows profile editing when Core's `MEMBER_PROFILE_EDITING` also allows it   |
+Every page is `enabled` (open and listed), `coming-soon` (listed with a "Soon" tag; its address shows
+the Coming Soon page) or `disabled` (left out of the navigation and the footer; its address shows the
+Not Found page through `lib/page-gate.ts`). The former `active` value fails the build.
+
+| Key                                                    | Values                                   | Effect                                                                      |
+| ------------------------------------------------------ | ---------------------------------------- | --------------------------------------------------------------------------- |
+| `pages.events`                                         | `enabled` / `coming-soon` / `disabled`   | `/events`, `/events/[slug]`, attendance                                     |
+| `pages.activities`                                     | `enabled` / `coming-soon` / `disabled`   | `/activities` (the Archive)                                                 |
+| `pages.projects`                                       | `enabled` / `coming-soon` / `disabled`   | `/projects`, `/projects/[slug]`, `/projects/submit`, the account menu entry |
+| `pages.disciplines`                                    | `enabled` / `coming-soon` / `disabled`   | `/disciplines` (now `coming-soon`)                                          |
+| `pages.about`                                          | `enabled` / `coming-soon` / `disabled`   | `/about`                                                                    |
+| `pages.leadership`                                     | `enabled` / `coming-soon` / `disabled`   | `/leadership` and the leaders' profiles `/leadership/[id]`                  |
+| `pages.members`, `pages.network`                       | `enabled` / `coming-soon` / `disabled`   | The prototype community modules                                             |
+| `pages.certificates`                                   | `enabled` / `coming-soon` / `disabled`   | `/certificates` and its verify and download pages; the profile's card       |
+| `pages.register`                                       | `enabled` / `coming-soon` / `disabled`   | `/register` (Coming Soon shows the turning member card)                     |
+| `pages.profile`                                        | `enabled` / `coming-soon` / `disabled`   | `/profile` and its account-menu entries                                     |
+| `profile.allowPhotoUpload`                             | `true` / `false`                         | Shows photo upload when Core's `MEMBER_PHOTO_UPLOADS` also allows it        |
+| `profile.allowProfileEditing`                          | `true` / `false`                         | Shows profile editing when Core's `MEMBER_PROFILE_EDITING` also allows it   |
 
 The file is validated when the build loads it. A missing key or unknown page name fails the build.
 

@@ -13,7 +13,7 @@ import {
   rememberApplication,
   sniffDocument,
 } from '@/lib/core-api/membership'
-import { findCategory, toMembershipOptions } from '@/lib/core-api/membership-options'
+import { acceptsRegistrants, findCategory, toMembershipOptions, toRegistrationCommittees } from '@/lib/core-api/membership-options'
 import { fakeFetch, json, problem } from '../support/core'
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])
@@ -117,6 +117,53 @@ describe('membershipFormData', () => {
     assert.equal(alumnus.has('academicYear'), false)
     assert.equal(membershipFormData({ ...values, category: 'graduate', institution: 'squ' }, graduate).get('institution'), 'squ')
   })
+
+  it('sends the committee and team chosen in the second step, and nothing for the Society only (Core ADR 0036)', () => {
+    const committee = '11111111-1111-4111-8111-111111111111'
+    const team = '22222222-2222-4222-8222-222222222222'
+    const both = membershipFormData({ ...values, committee, team }, student)
+    assert.equal(both.get('committee'), committee)
+    assert.equal(both.get('team'), team)
+    const itself = membershipFormData({ ...values, committee, team: '' }, student)
+    assert.equal(itself.has('team'), false)
+    const society = membershipFormData({ ...values, committee: '', team }, student)
+    assert.equal(society.has('committee'), false)
+    assert.equal(society.has('team'), false, 'a team never travels without its committee')
+  })
+})
+
+describe('toRegistrationCommittees', () => {
+  const committee = (extra: Record<string, unknown> = {}) => ({
+    id: '11111111-1111-4111-8111-111111111111',
+    slug: 'media',
+    name: { en: 'Media Committee', ar: 'اللجنة الإعلامية' },
+    description: { en: 'Visual identity and content.', ar: null },
+    open: false,
+    teams: [
+      { id: '22222222-2222-4222-8222-222222222222', name: { en: 'Design Team', ar: null }, description: { en: null, ar: null }, open: true },
+      { id: 'not-a-uuid', name: { en: 'Broken' }, open: true },
+    ],
+    ...extra,
+  })
+
+  it('keeps well-formed committees and teams, with text in either language, and drops the rest', () => {
+    const list = toRegistrationCommittees([committee(), committee({ id: 'x' }), { slug: 'bad' }, null])
+    assert.equal(list.length, 1)
+    assert.deepEqual(list[0]!.name, { en: 'Media Committee', ar: 'اللجنة الإعلامية' })
+    assert.deepEqual(list[0]!.description, { en: 'Visual identity and content.', ar: null })
+    assert.deepEqual(
+      list[0]!.teams.map((t) => t.name.en),
+      ['Design Team'],
+    )
+    assert.deepEqual(toRegistrationCommittees('nope'), [])
+  })
+
+  it('treats a closed committee with an open team as still choosable, and a closed one throughout as not', () => {
+    const [teamsOnly] = toRegistrationCommittees([committee()])
+    assert.equal(acceptsRegistrants(teamsOnly!), true)
+    const [closed] = toRegistrationCommittees([committee({ teams: [] })])
+    assert.equal(acceptsRegistrants(closed!), false)
+  })
 })
 
 describe('toMembershipOptions', () => {
@@ -157,6 +204,19 @@ describe('toMembershipOptions', () => {
     assert.equal(toMembershipOptions(body)!.accountActivation, 'email_confirmation')
     assert.equal(toMembershipOptions({ data: { ...body.data, accountActivation: 'immediate' } })!.accountActivation, 'immediate')
     assert.equal(toMembershipOptions({ data: { ...body.data, accountActivation: 'yes' } })!.accountActivation, 'email_confirmation')
+  })
+
+  it('reads the committees (Core ADR 0036), and none from a Core that does not send them', () => {
+    assert.deepEqual(toMembershipOptions(body)!.committees, [])
+    const withCommittees = toMembershipOptions({
+      data: {
+        ...body.data,
+        committees: [{ id: '11111111-1111-4111-8111-111111111111', slug: 'board-administration', name: { en: 'Board Administration' }, open: false, teams: [] }],
+      },
+    })!
+    assert.equal(withCommittees.committees.length, 1)
+    assert.equal(withCommittees.committees[0]!.open, false)
+    assert.equal(withCommittees.committees[0]!.name.ar, null)
   })
 
   it('reads automatic approval only from the exact value', () => {
@@ -232,11 +292,39 @@ describe('fetchApplicationStatus', () => {
 
   it('asks with the token in the body and no credentials', async () => {
     const { impl, calls } = fakeFetch(() => json({ data: { status: 'approved', submittedAt: '2026-10-20T10:00:00.000Z', decidedAt: '2026-10-21T08:00:00.000Z', activated: true } }))
-    assert.deepEqual(await fetchApplicationStatus(BASE, TOKEN, impl), { kind: 'status', status: 'approved', activated: true, submittedAt: '2026-10-20T10:00:00.000Z' })
+    // A Core before 0045 says nothing of the activation mode or a committee: email confirmation, none.
+    assert.deepEqual(await fetchApplicationStatus(BASE, TOKEN, impl), {
+      kind: 'status',
+      status: 'approved',
+      activated: true,
+      submittedAt: '2026-10-20T10:00:00.000Z',
+      accountActivation: 'email_confirmation',
+      enrollment: null,
+    })
     assert.equal(calls[0]!.url, `${BASE}/membership-applications/status`)
     assert.equal(calls[0]!.init.credentials, 'omit')
     assert.deepEqual(JSON.parse(String(calls[0]!.init.body)), { statusToken: TOKEN })
     assert.equal(calls[0]!.url.includes(TOKEN), false)
+  })
+
+  it('reads the activation mode and the committee request (Core ADR 0036), dropping a malformed request', async () => {
+    const answer = (enrollment: unknown) =>
+      fakeFetch(() => json({ data: { status: 'pending_review', submittedAt: '2026-11-29T10:00:00.000Z', activated: false, accountActivation: 'immediate', enrollment } })).impl
+    assert.deepEqual(
+      await fetchApplicationStatus(BASE, TOKEN, answer({ committee: { en: 'Media Committee', ar: 'اللجنة الإعلامية' }, team: { en: 'Design Team', ar: null }, status: 'pending' })),
+      {
+        kind: 'status',
+        status: 'pending_review',
+        activated: false,
+        submittedAt: '2026-11-29T10:00:00.000Z',
+        accountActivation: 'immediate',
+        enrollment: { committee: { en: 'Media Committee', ar: 'اللجنة الإعلامية' }, team: { en: 'Design Team', ar: null }, status: 'pending' },
+      },
+    )
+    const malformed = await fetchApplicationStatus(BASE, TOKEN, answer({ committee: { en: '' }, status: 'pending' }))
+    assert.equal(malformed.kind === 'status' && malformed.enrollment, null)
+    const odd = await fetchApplicationStatus(BASE, TOKEN, answer({ committee: { en: 'Media Committee' }, status: 'hacked' }))
+    assert.equal(odd.kind === 'status' && odd.enrollment, null)
   })
 
   it('distinguishes an unknown token from an outage, and never throws', async () => {

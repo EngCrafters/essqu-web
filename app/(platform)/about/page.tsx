@@ -1,3 +1,5 @@
+import { ComingSoon } from '@/components/platform/ComingSoon'
+import { gatePage } from '@/lib/page-gate'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -20,6 +22,10 @@ import { getI18n } from '@/lib/i18n/server'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n()
+  if (gatePage('about') === 'coming-soon') {
+    const soon = t.platform.comingSoon
+    return { title: soon.metaTitle(soon.modules.about.name), description: soon.modules.about.note }
+  }
   return { title: t.platform.aboutPage.metaTitle, description: t.platform.aboutPage.metaDescription }
 }
 
@@ -31,6 +37,7 @@ const at = (x: number, y: number) =>
   ({ left: `${((x - FRAME.x) / FRAME.w) * 100}%`, top: `${((y - FRAME.y) / FRAME.h) * 100}%` }) as CSSProperties
 
 export default async function AboutPage() {
+  if (gatePage('about') === 'coming-soon') return <ComingSoon module="about" />
   const { t, l, locale } = await getI18n()
   const c = t.platform.aboutPage
   const records = SOCIETY_FACTS.filter((f) => f.id === 'exhibitions' || f.id === 'gatherings')

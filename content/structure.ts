@@ -33,6 +33,8 @@ export interface Position {
   holder: Person | null
   /** Optional subtitle, shown only when supplied. */
   responsibility?: Localized | null
+  /** The holder's public profile, when they have one (the leadership tree's leaders). */
+  href?: string
 }
 
 export interface Team {

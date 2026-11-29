@@ -16,9 +16,12 @@ import {
   setUpImmediateAccount,
   submitMembershipApplication,
   type ApplicationField,
+  type Enrollment,
 } from '@/lib/core-api/membership'
 import { OTHER_INSTITUTION, fetchMembershipOptions, findCategory, type AccountActivation, type MembershipOptions } from '@/lib/core-api/membership-options'
 import styles from './Register.module.css'
+import { CommitteeStep, NO_TEAM, SOCIETY_ONLY, choiceProblem, useCommitteeText, type CommitteeChoice, type CommitteeErrors } from './CommitteeStep'
+import { useRegistrationSent } from './RegistrationNote'
 import { routes } from '@/lib/routes'
 import { PasswordInput } from '@/components/pages/account/PasswordInput'
 import { memberAuthClient, setAccountPassword, signInWithAccountToken, signUpApplicant, type MemberAuthSettings } from '@/lib/member-auth/client'
@@ -39,14 +42,23 @@ type Account =
   | { state: 'password'; problem: AuthProblem }
 type Errors = Partial<Record<Field, string>>
 type Notice = 'duplicate' | 'member' | 'rateLimited' | 'unavailable' | null
-type Status = { status: 'pending_review' | 'approved' | 'rejected'; submittedAt: string } | null
+type Status = {
+  status: 'pending_review' | 'approved' | 'rejected'
+  submittedAt: string
+  /** Core ADR 0030: how the account was activated (a returning visitor's status says). */
+  accountActivation?: AccountActivation
+  activated?: boolean
+  /** Core ADR 0036: the committee request, if one was made. */
+  enrollment?: Enrollment | null
+} | null
 
 const MAX_INTERESTS = 4
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const CONTROL = /[\u0000-\u001f\u007f]/
 
 /** Core's field names → this form's fields. */
-const FROM_CORE: Record<ApplicationField, Field> = {
+/** Core's field names → this form's first-step fields (the committee and team are the second step's). */
+const FROM_CORE: Record<Exclude<ApplicationField, 'committee' | 'team'>, Field> = {
   fullName: 'name',
   email: 'email',
   category: 'category',
@@ -76,6 +88,13 @@ const EMPTY = { name: '', email: '', category: '', institution: '', institutionN
  *
  * The categories and universities come from Core. When they could not be loaded the form is not
  * shown half-built: the page says so and offers "Try again", which reads them from the browser.
+ *
+ * Two steps (Core ADR 0036). The first is the form above, unchanged; Continue checks it and slides
+ * to the second, where the applicant discovers the committees and chooses one (optionally a team)
+ * or the Society only. Both steps share one state, so going back loses nothing, and the whole
+ * registration is sent once, from the second step. Core checks again that the committee or team
+ * still accepts applications. The result screen then says, separately and from what actually
+ * happened, where the membership, the sign-in account and the committee request stand.
  */
 export function RegisterForm({
   applyBaseUrl,
@@ -113,6 +132,21 @@ export function RegisterForm({
   const [accountEmail, setAccountEmail] = useState('')
   const [accountToken, setAccountToken] = useState('')
   const [activation, setActivation] = useState<AccountActivation>('email_confirmation')
+  // Core ADR 0036: the steps, and the committee chosen in the second one.
+  const [step, setStep] = useState<1 | 2>(1)
+  const [direction, setDirection] = useState<'forward' | 'back'>('forward')
+  const [choice, setChoice] = useState<CommitteeChoice>({ committee: '', team: '' })
+  const [choiceSubmitted, setChoiceSubmitted] = useState(false)
+  const [choiceServerErrors, setChoiceServerErrors] = useState<CommitteeErrors>({})
+  const [sentChoice, setSentChoice] = useState<CommitteeChoice | null>(null)
+  // Immediate activation was announced but this submission needed email confirmation after all.
+  const [fellBack, setFellBack] = useState(false)
+  const detailsRef = useRef<HTMLHeadingElement>(null)
+  const committeeRef = useRef<HTMLHeadingElement>(null)
+  const noticeRef = useRef<HTMLDivElement>(null)
+  const committeeFormRef = useRef<HTMLFormElement>(null)
+  const markSent = useRegistrationSent()
+  const text = useCommitteeText()
 
   // A returning applicant sees where their application stands (the token is in this browser only).
   useEffect(() => {
@@ -121,14 +155,17 @@ export function RegisterForm({
     let cancelled = false
     fetchApplicationStatus(applyBaseUrl, token).then((result) => {
       if (cancelled) return
-      if (result.kind === 'status') setStatus({ status: result.status, submittedAt: result.submittedAt })
+      if (result.kind === 'status') {
+        setStatus({ status: result.status, submittedAt: result.submittedAt, accountActivation: result.accountActivation, activated: result.activated, enrollment: result.enrollment })
+        if (result.status !== 'rejected') markSent(true)
+      }
       else if (result.kind === 'not-found') forgetApplication()
       else setStatusProblem(true)
     })
     return () => {
       cancelled = true
     }
-  }, [applyBaseUrl])
+  }, [applyBaseUrl, markSent])
 
   const category = findCategory(options, values.category)
   const asksInstitution = Boolean(category && category.institution !== 'none')
@@ -186,20 +223,60 @@ export function RegisterForm({
     setTouched((x) => ({ ...x, category: true, institution: false, institutionName: false, year: false }))
   }
 
-  const onSubmit = async (ev: FormEvent) => {
+  /** Moves between the steps with the slide, and puts the focus at the top of the new one. */
+  const goTo = (next: 1 | 2) => {
+    setDirection(next === 2 ? 'forward' : 'back')
+    setStep(next)
+    requestAnimationFrame(() => (next === 2 ? committeeRef : detailsRef).current?.focus())
+  }
+
+  /** Step 1: the same checks as before; nothing is sent yet. */
+  const onContinue = (ev: FormEvent) => {
     ev.preventDefault()
-    if (inFlight.current) return
     setSubmitted(true)
     setNotice(null)
     if (errorCount > 0) {
       requestAnimationFrame(() => summaryRef.current?.focus())
       return
     }
-    if (!applyBaseUrl || !category) {
-      setNotice('unavailable')
+    goTo(2)
+  }
+
+  const problem = options ? choiceProblem(options.committees, choice) : null
+  const choiceErrors: CommitteeErrors = {
+    ...(choiceSubmitted && problem === 'committee' ? { committee: c.committee.errors.committeeRequired } : {}),
+    ...(choiceSubmitted && problem === 'team' ? { team: c.committee.errors.teamRequired } : {}),
+    ...choiceServerErrors,
+  }
+  const changeChoice = (next: CommitteeChoice) => {
+    setChoice(next)
+    setChoiceServerErrors({})
+    setNotice(null)
+  }
+
+  /** Step 2: the whole registration, sent once. */
+  const onSubmit = async (ev: FormEvent) => {
+    ev.preventDefault()
+    if (inFlight.current) return
+    setSubmitted(true)
+    setChoiceSubmitted(true)
+    setNotice(null)
+    if (errorCount > 0) {
+      goTo(1)
       requestAnimationFrame(() => summaryRef.current?.focus())
       return
     }
+    if (problem || Object.keys(choiceServerErrors).length > 0) {
+      requestAnimationFrame(() => committeeFormRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
+      return
+    }
+    if (!applyBaseUrl || !category) {
+      setNotice('unavailable')
+      requestAnimationFrame(() => noticeRef.current?.focus())
+      return
+    }
+    const committee = choice.committee === SOCIETY_ONLY ? '' : choice.committee
+    const team = committee && choice.team && choice.team !== NO_TEAM ? choice.team : ''
     inFlight.current = true
     setSending(true)
     setProgress(0)
@@ -213,6 +290,8 @@ export function RegisterForm({
         academicYear: values.year,
         discipline: values.discipline,
         interests,
+        committee,
+        team,
       },
       category,
     )
@@ -223,16 +302,33 @@ export function RegisterForm({
     switch (outcome.kind) {
       case 'submitted':
         rememberApplication(outcome.statusToken)
-        setStatus({ status: outcome.status, submittedAt: new Date().toISOString() })
+        setStatus({ status: outcome.status, submittedAt: new Date().toISOString(), accountActivation: outcome.accountActivation })
+        setSentChoice({ committee: committee || SOCIETY_ONLY, team })
         setJustSent(true)
+        markSent(true)
         window.scrollTo({ top: 0, behavior: 'auto' })
         requestAnimationFrame(() => titleRef.current?.focus())
         setActivation(outcome.accountActivation)
         if (authSettings) void setUpAccount(values.email, password, outcome.statusToken, outcome.accountActivation)
         return
       case 'invalid': {
+        // The committee or team: answered in this step. Closed meanwhile: read the committees again.
+        const enrollment = outcome.fields.filter((x) => x.field === 'committee' || x.field === 'team')
+        if (enrollment.length > 0) {
+          const closed = enrollment.find((x) => x.code === 'closed')
+          setChoiceServerErrors(
+            closed
+              ? closed.field === 'team'
+                ? { team: c.committee.errors.teamClosed }
+                : { committee: c.committee.errors.committeeClosed }
+              : { committee: c.committee.errors.invalid },
+          )
+          if (applyBaseUrl) void fetchMembershipOptions(applyBaseUrl).then((fresh) => fresh && setOptions(fresh))
+          return
+        }
         const named: Errors = {}
         for (const { field } of outcome.fields) {
+          if (field === 'committee' || field === 'team') continue
           const f = FROM_CORE[field]
           named[f] = {
             name: c.errors.nameRequired,
@@ -249,7 +345,13 @@ export function RegisterForm({
           }[f]
         }
         if (Object.keys(named).length === 0) setNotice('unavailable')
-        setServerErrors(named)
+        else {
+          // A detail from the first step: show it there, in its summary.
+          setServerErrors(named)
+          goTo(1)
+          requestAnimationFrame(() => summaryRef.current?.focus())
+          return
+        }
         break
       }
       case 'conflict':
@@ -261,7 +363,7 @@ export function RegisterForm({
       default:
         setNotice('unavailable')
     }
-    requestAnimationFrame(() => summaryRef.current?.focus())
+    requestAnimationFrame(() => noticeRef.current?.focus())
   }
 
   /** Supabase Auth's sign-up with the chosen password; the password is dropped once it succeeds. */
@@ -293,8 +395,10 @@ export function RegisterForm({
         setAccount({ state: 'failed', problem: 'unavailable' })
         return
       }
-      // This application uses email confirmation after all (or Core cannot create accounts now).
+      // This application uses email confirmation after all (or Core cannot create accounts now):
+      // the result screen says so, rather than repeating what the page announced.
       setActivation('email_confirmation')
+      setFellBack(true)
     }
     const outcome = await signUpApplicant(client, email, chosen, `${window.location.origin}${routes.login}`)
     if (outcome.ok) {
@@ -336,8 +440,15 @@ export function RegisterForm({
 
   const startOver = () => {
     forgetApplication()
+    markSent(false)
     setStatus(null)
     setJustSent(false)
+    setStep(1)
+    setChoice({ committee: '', team: '' })
+    setChoiceSubmitted(false)
+    setChoiceServerErrors({})
+    setSentChoice(null)
+    setFellBack(false)
     setPassword('')
     setConfirmation('')
     setAccount({ state: 'idle' })
@@ -458,8 +569,21 @@ export function RegisterForm({
   if (status && (justSent || status.status !== 'rejected')) {
     const submittedOn = new Intl.DateTimeFormat(intl, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Muscat' }).format(new Date(status.submittedAt))
     const pending = status.status === 'pending_review'
-    // Core ADR 0030: what this submission recorded (falls back to email confirmation if needed).
-    const immediate = justSent && activation === 'immediate'
+    // Core ADR 0036: the committee request, named from the committees (this visit) or the status.
+    const sentCommittee = sentChoice && sentChoice.committee !== SOCIETY_ONLY ? options?.committees.find((x) => x.id === sentChoice.committee) : null
+    const sentTeam = sentCommittee && sentChoice?.team ? sentCommittee.teams.find((x) => x.id === sentChoice.team) : null
+    const shownName = (n: { en: string; ar: string | null }) => (locale === 'ar' ? (n.ar ?? n.en) : n.en)
+    const enrollmentLine = justSent
+      ? sentCommittee
+        ? c.enrollment.pending(c.enrollment.where(text.name(sentCommittee), sentTeam ? text.teamName(sentTeam.name) : null))
+        : sentChoice
+          ? c.enrollment.societyOnly
+          : null
+      : status.enrollment
+        ? c.enrollment[status.enrollment.status](c.enrollment.where(shownName(status.enrollment.committee), status.enrollment.team ? shownName(status.enrollment.team) : null))
+        : null
+    // A returning visitor whose account still waits for its confirmation link is reminded of it.
+    const confirmHint = !justSent && !status.activated && status.accountActivation !== 'immediate' ? ` ${c.statusConfirmHint}` : ''
     return (
       <div className={styles.success}>
         <div className={styles.successCopy} role="status">
@@ -471,23 +595,20 @@ export function RegisterForm({
           <h2 ref={titleRef} className={styles.successTitle} tabIndex={-1}>
             {justSent ? (pending ? c.successTitle : c.welcomeTitle) : c.status[status.status]}
           </h2>
-          <p className={styles.successBody}>{justSent
-              ? immediate
-                ? pending
-                  ? c.immediatePendingBody
-                  : c.immediateBody
-                : pending
-                  ? c.successBody
-                  : c.welcomeBody
-              : pending
-                ? c.statusBody.pending_review(submittedOn)
-                : c.statusBody.approved}</p>
+          <p className={styles.successBody}>
+            {justSent ? (pending ? c.membershipPending : c.membershipApproved) : pending ? c.statusBody.pending_review(submittedOn) : c.statusBody.approved + confirmHint}
+          </p>
+          {enrollmentLine ? (
+            <p className={styles.successBody} data-testid="enrollment-status">
+              {enrollmentLine}
+            </p>
+          ) : null}
           {pending ? (
             <>
               <h3 className={styles.nextTitle}>{c.nextTitle}</h3>
               <ol className={styles.next}>
-                {c.next.map((step) => (
-                  <li key={step}>{step}</li>
+                {(authSettings ? c.nextSignedIn : c.next).map((item) => (
+                  <li key={item}>{item}</li>
                 ))}
               </ol>
             </>
@@ -507,7 +628,8 @@ export function RegisterForm({
               </form>
             ) : account.state === 'sent' ? (
               <p className={styles.successNote}>
-                {pending ? c.accountConfirm(accountEmail) : c.accountConfirmMember(accountEmail)} {c.accountExisting}
+                {fellBack ? `${c.accountFallback} ` : ''}
+                {c.accountConfirm(accountEmail)} {c.accountExisting}
               </p>
             ) : account.state === 'working' ? (
               <p className={styles.successNote} aria-busy="true">
@@ -579,6 +701,7 @@ export function RegisterForm({
   }
 
   const visibleErrors = (Object.keys(errors) as Field[]).filter((f) => submitted && errors[f])
+  const steps = [c.steps.details, c.steps.committee]
   const noticeText =
     notice === 'duplicate'
       ? { title: c.duplicateTitle, body: options?.approval === 'automatic' ? c.duplicateBodyAutomatic : c.duplicateBody }
@@ -682,253 +805,308 @@ export function RegisterForm({
     </div>
   ) : null
 
+  const noticeBlock = noticeText ? (
+    <div ref={noticeRef} className={styles.summary} tabIndex={-1} role="alert">
+      <p className={styles.summaryTitle}>{noticeText.title}</p>
+      {noticeText.body ? <p>{noticeText.body}</p> : null}
+    </div>
+  ) : null
+
   return (
-    <div className={styles.layout}>
-      <form className={styles.form} onSubmit={onSubmit} noValidate aria-label={c.formLabel} aria-busy={sending}>
-        {!available ? (
-          <p className="preview-note">
-            <span className="status-dot" aria-hidden="true" />
-            <span>{c.unavailableNote}</span>
-          </p>
-        ) : status?.status === 'rejected' ? (
-          <p className="preview-note" role="status">
-            <span className="status-dot" aria-hidden="true" />
-            <span>
-              <strong>{c.status.rejected}.</strong> {c.statusBody.rejected}
-            </span>
-          </p>
-        ) : statusProblem ? (
-          <p className="preview-note" role="status">
-            <span className="status-dot" aria-hidden="true" />
-            <span>{c.statusUnavailable}</span>
-          </p>
-        ) : null}
+    <div className={styles.wizard}>
+      <div className={styles.stepper}>
+        <p className={styles.stepperLabel} aria-live="polite">
+          {c.steps.progress(step, steps.length)}
+        </p>
+        <ol className={styles.stepperSteps} aria-label={c.steps.label}>
+          {steps.map((label, i) => (
+            <li key={label} data-state={i + 1 < step ? 'done' : i + 1 === step ? 'current' : 'next'} aria-current={i + 1 === step ? 'step' : undefined}>
+              <span className={styles.stepperDot} aria-hidden="true">
+                {i + 1}
+              </span>
+              <span>{label}</span>
+            </li>
+          ))}
+        </ol>
+        <span className={styles.stepperBar} aria-hidden="true">
+          <span style={{ '--fill': `${(step / steps.length) * 100}%` } as CSSProperties} />
+        </span>
+      </div>
 
-        {(submitted && visibleErrors.length > 0) || noticeText ? (
-          <div ref={summaryRef} className={styles.summary} tabIndex={-1} role="alert">
-            {noticeText ? (
-              <>
-                <p className={styles.summaryTitle}>{noticeText.title}</p>
-                {noticeText.body ? <p>{noticeText.body}</p> : null}
-              </>
-            ) : (
-              <>
-                <p className={styles.summaryTitle}>{c.errorSummary(visibleErrors.length)}</p>
-                <ul>
-                  {visibleErrors.map((f) => (
-                    <li key={f}>
-                      <a href={`#${id(f)}`}>{errors[f]}</a>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-        ) : null}
-
-        <div className={styles.field} data-invalid={Boolean(shown('name')) || undefined}>
-          <label htmlFor={id('name')}>{c.name}</label>
-          <p id={`${id('name')}-hint`} className={styles.hint}>
-            {c.nameHint}
-          </p>
-          <input
-            id={id('name')}
-            autoComplete="name"
-            maxLength={200}
-            value={values.name}
-            onChange={(e) => {
-              edited('name')
-              setValues((v) => ({ ...v, name: e.target.value }))
-            }}
-            onBlur={() => setTouched((x) => ({ ...x, name: true }))}
-            aria-invalid={Boolean(shown('name'))}
-            aria-describedby={described('name')}
-          />
-          {shown('name') && (
-            <p id={`${id('name')}-error`} className={styles.error}>
-              {shown('name')}
-            </p>
-          )}
-        </div>
-
-        <div className={styles.field} data-invalid={Boolean(shown('email')) || undefined}>
-          <label htmlFor={id('email')}>{c.email}</label>
-          <p id={`${id('email')}-hint`} className={styles.hint}>
-            {c.emailHint}
-          </p>
-          <input
-            id={id('email')}
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            dir="ltr"
-            maxLength={254}
-            value={values.email}
-            onChange={(e) => {
-              edited('email')
-              setValues((v) => ({ ...v, email: e.target.value }))
-            }}
-            onBlur={() => setTouched((x) => ({ ...x, email: true }))}
-            aria-invalid={Boolean(shown('email'))}
-            aria-describedby={described('email')}
-          />
-          {shown('email') && (
-            <p id={`${id('email')}-error`} className={styles.error}>
-              {shown('email')}
-            </p>
-          )}
-        </div>
-
-        <fieldset
-          className={styles.field}
-          id={id('category')}
-          data-invalid={Boolean(shown('category')) || undefined}
-          aria-describedby={described('category')}
-        >
-          <legend>{c.category}</legend>
-          <p id={`${id('category')}-hint`} className={styles.hint}>
-            {c.categoryHint}
-          </p>
-          <div className={styles.interests} role="radiogroup" aria-required="true" aria-invalid={Boolean(shown('category'))}>
-            {options?.categories.map((option) => (
-              <label key={option.id} className={styles.interest}>
-                <input type="radio" name={`${uid}-category`} value={option.id} checked={values.category === option.id} onChange={() => chooseCategory(option.id)} />
-                <span>{l(option.label)}</span>
-              </label>
-            ))}
-          </div>
-          {shown('category') && (
-            <p id={`${id('category')}-error`} className={styles.error}>
-              {shown('category')}
-            </p>
-          )}
-        </fieldset>
-
-        {asksInstitution && asksYear ? (
-          <div className={styles.row}>
-            {institutionField}
-            {yearField}
-          </div>
-        ) : asksInstitution ? (
-          institutionField
-        ) : null}
-
-        {typedInstitution ? (
-          <div className={styles.field} data-invalid={Boolean(shown('institutionName')) || undefined}>
-            <label htmlFor={id('institutionName')}>{c.institutionName}</label>
-            <p id={`${id('institutionName')}-hint`} className={styles.hint}>
-              {c.institutionNameHint}
-            </p>
-            <input
-              id={id('institutionName')}
-              autoComplete="organization"
-              dir="auto"
-              maxLength={120}
-              value={values.institutionName}
-              onChange={(e) => {
-                edited('institutionName')
-                setValues((v) => ({ ...v, institutionName: e.target.value }))
-              }}
-              onBlur={() => setTouched((x) => ({ ...x, institutionName: true }))}
-              aria-invalid={Boolean(shown('institutionName'))}
-              aria-describedby={described('institutionName')}
-            />
-            {shown('institutionName') && (
-              <p id={`${id('institutionName')}-error`} className={styles.error}>
-                {shown('institutionName')}
+      <div className={styles.panel} hidden={step !== 1} data-direction={direction}>
+        <h2 ref={detailsRef} tabIndex={-1} className="visually-hidden">
+          {c.steps.details}
+        </h2>
+        <div className={styles.layout}>
+          <form className={styles.form} onSubmit={onContinue} noValidate aria-label={c.formLabel} aria-busy={sending}>
+            {!available ? (
+              <p className="preview-note">
+                <span className="status-dot" aria-hidden="true" />
+                <span>{c.unavailableNote}</span>
               </p>
-            )}
-          </div>
-        ) : null}
+            ) : status?.status === 'rejected' ? (
+              <p className="preview-note" role="status">
+                <span className="status-dot" aria-hidden="true" />
+                <span>
+                  <strong>{c.status.rejected}.</strong> {c.statusBody.rejected}
+                </span>
+              </p>
+            ) : statusProblem ? (
+              <p className="preview-note" role="status">
+                <span className="status-dot" aria-hidden="true" />
+                <span>{c.statusUnavailable}</span>
+              </p>
+            ) : null}
 
-        {asksYear && !asksInstitution ? (
-          <div className={styles.row}>
-            {yearField}
-            {disciplineField}
-          </div>
-        ) : (
-          disciplineField
-        )}
+            {(submitted && visibleErrors.length > 0) || (step === 1 && noticeText) ? (
+              <div ref={summaryRef} className={styles.summary} tabIndex={-1} role="alert">
+                {noticeText && !(submitted && visibleErrors.length > 0) ? (
+                  <>
+                    <p className={styles.summaryTitle}>{noticeText.title}</p>
+                    {noticeText.body ? <p>{noticeText.body}</p> : null}
+                  </>
+                ) : (
+                  <>
+                    <p className={styles.summaryTitle}>{c.errorSummary(visibleErrors.length)}</p>
+                    <ul>
+                      {visibleErrors.map((f) => (
+                        <li key={f}>
+                          <a href={`#${id(f)}`}>{errors[f]}</a>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            ) : null}
 
-        {authSettings ? passwordFields : null}
+            <div className={styles.field} data-invalid={Boolean(shown('name')) || undefined}>
+              <label htmlFor={id('name')}>{c.name}</label>
+              <p id={`${id('name')}-hint`} className={styles.hint}>
+                {c.nameHint}
+              </p>
+              <input
+                id={id('name')}
+                autoComplete="name"
+                maxLength={200}
+                value={values.name}
+                onChange={(e) => {
+                  edited('name')
+                  setValues((v) => ({ ...v, name: e.target.value }))
+                }}
+                onBlur={() => setTouched((x) => ({ ...x, name: true }))}
+                aria-invalid={Boolean(shown('name'))}
+                aria-describedby={described('name')}
+              />
+              {shown('name') && (
+                <p id={`${id('name')}-error`} className={styles.error}>
+                  {shown('name')}
+                </p>
+              )}
+            </div>
 
-        <fieldset className={styles.field} id={id('interests')} data-invalid={Boolean(shown('interests')) || undefined} aria-describedby={described('interests')}>
-          <legend>{c.interests}</legend>
-          <p id={`${id('interests')}-hint`} className={styles.hint}>
-            {c.interestsHint}
-          </p>
-          <div className={styles.interests}>
-            {(Object.keys(SKILLS) as SkillId[]).map((s) => (
-              <label key={s} className={styles.interest}>
+            <div className={styles.field} data-invalid={Boolean(shown('email')) || undefined}>
+              <label htmlFor={id('email')}>{c.email}</label>
+              <p id={`${id('email')}-hint`} className={styles.hint}>
+                {c.emailHint}
+              </p>
+              <input
+                id={id('email')}
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                dir="ltr"
+                maxLength={254}
+                value={values.email}
+                onChange={(e) => {
+                  edited('email')
+                  setValues((v) => ({ ...v, email: e.target.value }))
+                }}
+                onBlur={() => setTouched((x) => ({ ...x, email: true }))}
+                aria-invalid={Boolean(shown('email'))}
+                aria-describedby={described('email')}
+              />
+              {shown('email') && (
+                <p id={`${id('email')}-error`} className={styles.error}>
+                  {shown('email')}
+                </p>
+              )}
+            </div>
+
+            <fieldset
+              className={styles.field}
+              id={id('category')}
+              data-invalid={Boolean(shown('category')) || undefined}
+              aria-describedby={described('category')}
+            >
+              <legend>{c.category}</legend>
+              <p id={`${id('category')}-hint`} className={styles.hint}>
+                {c.categoryHint}
+              </p>
+              <div className={styles.interests} role="radiogroup" aria-required="true" aria-invalid={Boolean(shown('category'))}>
+                {options?.categories.map((option) => (
+                  <label key={option.id} className={styles.interest}>
+                    <input type="radio" name={`${uid}-category`} value={option.id} checked={values.category === option.id} onChange={() => chooseCategory(option.id)} />
+                    <span>{l(option.label)}</span>
+                  </label>
+                ))}
+              </div>
+              {shown('category') && (
+                <p id={`${id('category')}-error`} className={styles.error}>
+                  {shown('category')}
+                </p>
+              )}
+            </fieldset>
+
+            {asksInstitution && asksYear ? (
+              <div className={styles.row}>
+                {institutionField}
+                {yearField}
+              </div>
+            ) : asksInstitution ? (
+              institutionField
+            ) : null}
+
+            {typedInstitution ? (
+              <div className={styles.field} data-invalid={Boolean(shown('institutionName')) || undefined}>
+                <label htmlFor={id('institutionName')}>{c.institutionName}</label>
+                <p id={`${id('institutionName')}-hint`} className={styles.hint}>
+                  {c.institutionNameHint}
+                </p>
                 <input
-                  type="checkbox"
-                  checked={interests.includes(s)}
+                  id={id('institutionName')}
+                  autoComplete="organization"
+                  dir="auto"
+                  maxLength={120}
+                  value={values.institutionName}
                   onChange={(e) => {
-                    edited('interests')
-                    setTouched((x) => ({ ...x, interests: true }))
-                    setInterests((list) => (e.target.checked ? [...list, s] : list.filter((x) => x !== s)))
+                    edited('institutionName')
+                    setValues((v) => ({ ...v, institutionName: e.target.value }))
                   }}
+                  onBlur={() => setTouched((x) => ({ ...x, institutionName: true }))}
+                  aria-invalid={Boolean(shown('institutionName'))}
+                  aria-describedby={described('institutionName')}
                 />
-                <span>{l(SKILLS[s])}</span>
-              </label>
-            ))}
-          </div>
-          {shown('interests') && (
-            <p id={`${id('interests')}-error`} className={styles.error}>
-              {shown('interests')}
-            </p>
-          )}
-        </fieldset>
+                {shown('institutionName') && (
+                  <p id={`${id('institutionName')}-error`} className={styles.error}>
+                    {shown('institutionName')}
+                  </p>
+                )}
+              </div>
+            ) : null}
 
-        <div className={styles.field} data-invalid={Boolean(shown('consent')) || undefined}>
-          <label className={styles.consent}>
-            <input
-              id={id('consent')}
-              type="checkbox"
-              checked={values.consent}
-              onChange={(e) => {
-                edited('consent')
-                setValues((v) => ({ ...v, consent: e.target.checked }))
-              }}
-              aria-invalid={Boolean(shown('consent'))}
-              aria-describedby={described('consent', false)}
-            />
-            <span>{c.consent}</span>
-          </label>
-          {shown('consent') && (
-            <p id={`${id('consent')}-error`} className={styles.error}>
-              {shown('consent')}
-            </p>
-          )}
-        </div>
-
-        <div className={styles.actions}>
-          <button type="submit" className="btn btn--primary" disabled={sending || !available} aria-busy={sending}>
-            {sending ? (
-              <>
-                <span className={styles.spinner} aria-hidden="true" />
-                {progress !== null && progress > 0 ? c.uploading(Math.round(progress * 100)) : c.checking}
-              </>
+            {asksYear && !asksInstitution ? (
+              <div className={styles.row}>
+                {yearField}
+                {disciplineField}
+              </div>
             ) : (
-              <>
-                {c.submit}
-                <IconArrowRight className="btn__arrow" />
-              </>
+              disciplineField
             )}
-          </button>
-          {sending && progress !== null ? (
-            <span className={styles.progress} aria-hidden="true">
-              <span style={{ '--fill': `${Math.round(progress * 100)}%` } as CSSProperties} />
-            </span>
-          ) : null}
-          {authSettings ? (
-            <p className={styles.tip}>
-              {c.haveAccount} <Link href={routes.login}>{c.signIn}</Link>
-            </p>
-          ) : null}
+
+            {authSettings ? passwordFields : null}
+
+            <fieldset className={styles.field} id={id('interests')} data-invalid={Boolean(shown('interests')) || undefined} aria-describedby={described('interests')}>
+              <legend>{c.interests}</legend>
+              <p id={`${id('interests')}-hint`} className={styles.hint}>
+                {c.interestsHint}
+              </p>
+              <div className={styles.interests}>
+                {(Object.keys(SKILLS) as SkillId[]).map((s) => (
+                  <label key={s} className={styles.interest}>
+                    <input
+                      type="checkbox"
+                      checked={interests.includes(s)}
+                      onChange={(e) => {
+                        edited('interests')
+                        setTouched((x) => ({ ...x, interests: true }))
+                        setInterests((list) => (e.target.checked ? [...list, s] : list.filter((x) => x !== s)))
+                      }}
+                    />
+                    <span>{l(SKILLS[s])}</span>
+                  </label>
+                ))}
+              </div>
+              {shown('interests') && (
+                <p id={`${id('interests')}-error`} className={styles.error}>
+                  {shown('interests')}
+                </p>
+              )}
+            </fieldset>
+
+            <div className={styles.field} data-invalid={Boolean(shown('consent')) || undefined}>
+              <label className={styles.consent}>
+                <input
+                  id={id('consent')}
+                  type="checkbox"
+                  checked={values.consent}
+                  onChange={(e) => {
+                    edited('consent')
+                    setValues((v) => ({ ...v, consent: e.target.checked }))
+                  }}
+                  aria-invalid={Boolean(shown('consent'))}
+                  aria-describedby={described('consent', false)}
+                />
+                <span>{c.consent}</span>
+              </label>
+              {shown('consent') && (
+                <p id={`${id('consent')}-error`} className={styles.error}>
+                  {shown('consent')}
+                </p>
+              )}
+            </div>
+
+            <div className={styles.actions}>
+              <button type="submit" className="btn btn--primary" disabled={!available}>
+                {c.continue}
+                <IconArrowRight className="btn__arrow" />
+              </button>
+              {authSettings ? (
+                <p className={styles.tip}>
+                  {c.haveAccount} <Link href={routes.login}>{c.signIn}</Link>
+                </p>
+              ) : null}
+            </div>
+          </form>
+          <div className={styles.cardCol}>{memberCard}</div>
         </div>
-      </form>
-      <div className={styles.cardCol}>{memberCard}</div>
+      </div>
+
+      <div className={styles.panel} hidden={step !== 2} data-direction={direction}>
+        <form ref={committeeFormRef} className={`${styles.form} ${styles.committeeForm}`} onSubmit={onSubmit} noValidate aria-label={c.steps.committee} aria-busy={sending}>
+          <div className={styles.stepIntro}>
+            <h2 ref={committeeRef} tabIndex={-1} className={styles.committeeTitle}>
+              {c.committee.title}
+            </h2>
+            <p className={styles.hint}>{c.committee.lead}</p>
+          </div>
+          {step === 2 ? noticeBlock : null}
+          <CommitteeStep committees={options.committees} value={choice} onChange={changeChoice} errors={choiceErrors} disabled={sending} />
+          <div className={`${styles.actions} ${styles.stepActions}`}>
+            <button type="button" className="btn btn--secondary" onClick={() => goTo(1)} disabled={sending}>
+              {c.back}
+            </button>
+            <button type="submit" className="btn btn--primary" disabled={sending || !available} aria-busy={sending}>
+              {sending ? (
+                <>
+                  <span className={styles.spinner} aria-hidden="true" />
+                  {progress !== null && progress > 0 ? c.uploading(Math.round(progress * 100)) : c.checking}
+                </>
+              ) : (
+                <>
+                  {c.submitRegistration}
+                  <IconArrowRight className="btn__arrow" />
+                </>
+              )}
+            </button>
+            {sending && progress !== null ? (
+              <span className={styles.progress} aria-hidden="true">
+                <span style={{ '--fill': `${Math.round(progress * 100)}%` } as CSSProperties} />
+              </span>
+            ) : null}
+          </div>
+        </form>
+      </div>
     </div>
   )
 }
