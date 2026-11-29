@@ -93,8 +93,9 @@ sequenceDiagram
   participant B as Browser (/register)
   participant C as Core API
   participant A as Supabase Auth
-  Note over B: the page was rendered with GET /membership-options (server, cached 5 min)
-  B->>C: POST /membership-applications (multipart text fields, no file, no credential)
+  Note over B: the page was rendered with GET /membership-options (server, never cached: settings and committees)
+  Note over B: step 1 the details (Continue sends nothing), step 2 a committee and team, or the Society only
+  B->>C: POST /membership-applications (multipart text fields, optional committee and team, no file, no credential)
   C-->>B: 201 status (approved under Core's automatic policy, else pending_review) with statusToken
   B->>B: store statusToken in localStorage
   opt Supabase configured and a password was chosen
@@ -103,9 +104,27 @@ sequenceDiagram
   end
   Note over B,C: Later visits
   B->>C: POST /membership-applications/status (statusToken in body)
-  C-->>B: status, submittedAt, decidedAt, activated
+  C-->>B: status, submittedAt, decidedAt, activated, accountActivation, enrollment
 ```
 
+- **Two steps** (Core ADR 0036). The first is the form below, unchanged; Continue runs its checks
+  and slides to the second ([`CommitteeStep.tsx`](../../components/pages/register/CommitteeStep.tsx)):
+  every live committee as a card with its English and Arabic name and description, its active
+  teams and whether each accepts applications, then a searchable committee choice, a dependent
+  team choice and "Join the Society only". A committee closed itself but with an open team is
+  chosen through that team; one closed throughout cannot be chosen. Both steps share one state
+  (Back loses nothing), the slide follows the reading direction and respects reduced motion, and
+  the registration is sent once, from the second step. A committee or team Core finds closed at
+  submission is reported there and the committees are read again; a first-step field Core refuses
+  sends the applicant back to it.
+- **Truthful messages.** The page note
+  ([`RegistrationNote.tsx`](../../components/pages/register/RegistrationNote.tsx)) describes the
+  settings in force, read fresh (`getFreshMembershipOptions`, `no-store`), as two separate facts:
+  whether membership starts at once or after review, and whether the sign-in account is active at
+  once or after confirming the email. It steps aside once an application is sent (or a returning
+  visitor's status is shown), and the result screen then states the membership, the account
+  (including when immediate activation fell back to email confirmation) and the committee request
+  separately. A stale cached copy of the settings once made the note and the result disagree.
 - **Form** ([`components/pages/register/RegisterForm.tsx`](../../components/pages/register/RegisterForm.tsx),
   [`lib/core-api/membership.ts`](../../lib/core-api/membership.ts)):
   - full name, any valid email address, a category, a discipline, up to four interests and

@@ -96,6 +96,7 @@ describe('profile edits', () => {
     consentVersion: '2026-11-v2',
     approval: 'review' as const,
     accountActivation: 'email_confirmation' as const,
+    committees: [],
   }
   const draft = { phone: '+968 9123 4567',
     category: 'university_student',
