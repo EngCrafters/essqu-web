@@ -78,14 +78,16 @@ describe('membershipFormData', () => {
     category: 'university_student',
     institution: 'utas',
     institutionName: '',
-    academicYear: '2', discipline: 'civil', interests: ['cad', 'data'],
+    academicYear: '2', interests: ['cad', 'data'],
   }
 
-  it('sends a student’s fields, the consent wording version, and no student ID or document', () => {
+  it('sends a student’s fields, the consent wording version, and no student ID, document or discipline', () => {
     const form = membershipFormData(values, student)
     assert.deepEqual([...new Set(form.keys())].sort(), ['academicYear', 'category',
-      'consent', 'consentVersion', 'discipline', 'email', 'fullName', 'institution', 'interests',
+      'consent', 'consentVersion', 'email', 'fullName', 'institution', 'interests',
     ])
+    // Core ADR 0037: registration no longer asks for a discipline.
+    assert.equal(form.has('discipline'), false)
     assert.equal(form.get('fullName'), 'Aisha Al-Hinai')
     assert.equal(form.get('email'), 'aisha@gmail.com')
     assert.equal(form.get('category'), 'university_student')
@@ -111,7 +113,7 @@ describe('membershipFormData', () => {
       { ...values, category: 'industry_professional', institution: 'other', institutionName: 'Stale', academicYear: '4' },
       professional,
     )
-    assert.deepEqual([...new Set(form.keys())].sort(), ['category', 'consent', 'consentVersion', 'discipline', 'email', 'fullName', 'interests'])
+    assert.deepEqual([...new Set(form.keys())].sort(), ['category', 'consent', 'consentVersion', 'email', 'fullName', 'interests'])
     const alumnus = membershipFormData({ ...values, category: 'graduate', institution: '', academicYear: '3' }, graduate)
     assert.equal(alumnus.has('institution'), false)
     assert.equal(alumnus.has('academicYear'), false)

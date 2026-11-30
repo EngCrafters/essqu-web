@@ -127,8 +127,8 @@ sequenceDiagram
   separately. A stale cached copy of the settings once made the note and the result disagree.
 - **Form** ([`components/pages/register/RegisterForm.tsx`](../../components/pages/register/RegisterForm.tsx),
   [`lib/core-api/membership.ts`](../../lib/core-api/membership.ts)):
-  - full name, any valid email address, a category, a discipline, up to four interests and
-    consent (version `2026-11-v2`);
+  - full name, any valid email address, a category, up to four interests and consent (version
+    `2026-11-v2`). No discipline (Core ADR 0037): members set it in their profile;
   - by category (Core's `GET /membership-options` decides):
     - a University Student gives a university (listed, or "Other" with its name) and an
       academic year;
@@ -234,7 +234,7 @@ loads, in parallel:
 
 | Action                                  | Request                                                          | Rules (website check; Core checks again)                                                                                                                                          |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Edit phone, category, university, year, discipline, interests | `PATCH /me/profile {phone, category, institution, institutionName, academicYear, discipline, interests}` | The registration rules for the category (`draftProblems`, `editOf`); year 1–5 for students only; a known discipline; at most 4 distinct known interests; phone empty or international. Hidden unless both the site switch and Core's `features.profileEditing` allow it. |
+| Edit phone, category, university, year, discipline, interests | `PATCH /me/profile {phone, category, institution, institutionName, academicYear, discipline, interests}` | The registration rules for the category (`draftProblems`, `editOf`); year 1–5 for students only; an optional discipline (one of the seven, or "No discipline" to clear it, Core ADR 0037); at most 4 distinct known interests; phone empty or international. Hidden unless both the site switch and Core's `features.profileEditing` allow it. |
 | Upload or replace photo                 | `PUT /me/profile/photo` with the raw JPEG or PNG body            | At most 3 MiB; Core re-encodes. Hidden unless both switches allow it.                                                                                                             |
 | Remove photo                            | `DELETE /me/profile/photo`                                       | Always allowed                                                                                                                                                                    |
 | Correct name (or a legacy student ID)                         | `POST /me/profile/changes {field, value}`                        | `full_name` 2–200 characters; `university_id` 6–10 digits, offered only to members whose record has one (the earlier SQU-only form). A membership reviewer decides it in Core's dashboard.                                                                  |

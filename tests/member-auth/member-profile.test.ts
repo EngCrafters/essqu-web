@@ -125,6 +125,12 @@ describe('profile edits', () => {
     assert.deepEqual(draftProblems({ ...draft, category: 'academic', institution: '', academicYear: '' }, options), {})
   })
 
+  it('treats the discipline as optional, and sends no discipline to clear it (Core ADR 0037)', () => {
+    assert.deepEqual(draftProblems({ ...draft, discipline: '' }, options), {})
+    assert.equal(editOf({ ...draft, discipline: '' }, options)!.discipline, null)
+    assert.equal(editOf({ ...draft, discipline: 'civil' }, options)!.discipline, 'civil')
+  })
+
   it('sends only the details the category collects', () => {
     assert.deepEqual(editOf({ ...draft, category: 'academic', institution: 'other', institutionName: 'Stale' }, options), {
       phone: '+96891234567',

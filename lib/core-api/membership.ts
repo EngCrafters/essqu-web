@@ -34,7 +34,6 @@ export type ApplicationField =
   | 'institution'
   | 'institutionName'
   | 'academicYear'
-  | 'discipline'
   | 'interests'
   | 'consent'
   // Core ADR 0036: the committee (and team) chosen in the second step.
@@ -110,7 +109,6 @@ export interface MembershipValues {
   institution: string
   institutionName: string
   academicYear: string
-  discipline: string
   interests: string[]
   /** Core ADR 0036: a committee id, or empty for the Society only; a team id or empty. */
   committee?: string
@@ -131,7 +129,7 @@ export function membershipFormData(values: MembershipValues, category: CategoryO
     if (values.institution === OTHER_INSTITUTION) form.set('institutionName', values.institutionName.trim())
   }
   if (category.academicYear) form.set('academicYear', values.academicYear)
-  form.set('discipline', values.discipline)
+  // Core ADR 0037: registration no longer asks for a discipline; members set it in their profile.
   for (const interest of values.interests) form.append('interests', interest)
   if (values.committee) {
     form.set('committee', values.committee)
@@ -156,7 +154,6 @@ const FIELDS: readonly ApplicationField[] = [
   'institution',
   'institutionName',
   'academicYear',
-  'discipline',
   'interests',
   'consent',
   'committee',
