@@ -56,7 +56,8 @@ export type ProfileEdit = {
   institution: string
   institutionName: string
   academicYear: number | null
-  discipline: DisciplineId
+  /** Core ADR 0037: optional; null clears it. */
+  discipline: DisciplineId | null
   interests: SkillId[]
 }
 
@@ -103,7 +104,8 @@ export function draftProblems(d: ProfileDraft, options: MembershipOptions | null
     else if (!d.institution && category.institution === 'required') e.institution = true
   }
   if (category?.academicYear && !/^[1-5]$/.test(d.academicYear)) e.academicYear = true
-  if (!DISCIPLINE_IDS.includes(d.discipline)) e.discipline = true
+  // Optional (Core ADR 0037): empty is fine; anything else must be one of the seven.
+  if (d.discipline && !DISCIPLINE_IDS.includes(d.discipline)) e.discipline = true
   if (d.interests.length > MAX_INTERESTS || new Set(d.interests).size !== d.interests.length) e.interests = true
   return e
 }
@@ -119,7 +121,7 @@ export function editOf(d: ProfileDraft, options: MembershipOptions | null): Prof
     institution,
     institutionName: institution === OTHER_INSTITUTION ? d.institutionName.trim() : '',
     academicYear: category.academicYear ? Number(d.academicYear) : null,
-    discipline: d.discipline as DisciplineId,
+    discipline: d.discipline ? (d.discipline as DisciplineId) : null,
     interests: d.interests,
   }
 }

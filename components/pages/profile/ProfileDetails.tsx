@@ -186,14 +186,17 @@ export function ProfileDetails({
               </div>
               <div className={m.field} data-invalid={shown('discipline') || undefined}>
                 <label htmlFor={`${id}-discipline`}>{d.discipline}</label>
+                <p id={`${id}-discipline-hint`} className={m.hint}>
+                  {d.disciplineHint}
+                </p>
                 <select
                   id={`${id}-discipline`}
                   value={draft.discipline}
                   onChange={(e) => setDraft((x) => ({ ...x, discipline: e.target.value }))}
                   aria-invalid={Boolean(shown('discipline'))}
-                  aria-describedby={describedBy('discipline')}
+                  aria-describedby={describedBy('discipline', true)}
                 >
-                  <option value="">—</option>
+                  <option value="">{d.noDiscipline}</option>
                   {DISCIPLINES.map((x) => (
                     <option key={x.id} value={x.id}>
                       {l(x.name)}

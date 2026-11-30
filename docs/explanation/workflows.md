@@ -116,19 +116,21 @@ sequenceDiagram
   (Back loses nothing), the slide follows the reading direction and respects reduced motion, and
   the registration is sent once, from the second step. A committee or team Core finds closed at
   submission is reported there and the committees are read again; a first-step field Core refuses
-  sends the applicant back to it.
+  sends the applicant back to it. Since Core ADR 0038 the choice needs no approval: the result says
+  the registrant joins the committee when their membership starts (or is on it already, with an
+  immediate account), and members change it later from their profile.
 - **Truthful messages.** The page note
   ([`RegistrationNote.tsx`](../../components/pages/register/RegistrationNote.tsx)) describes the
   settings in force, read fresh (`getFreshMembershipOptions`, `no-store`), as two separate facts:
   whether membership starts at once or after review, and whether the sign-in account is active at
   once or after confirming the email. It steps aside once an application is sent (or a returning
   visitor's status is shown), and the result screen then states the membership, the account
-  (including when immediate activation fell back to email confirmation) and the committee request
+  (including when immediate activation fell back to email confirmation) and the committee
   separately. A stale cached copy of the settings once made the note and the result disagree.
 - **Form** ([`components/pages/register/RegisterForm.tsx`](../../components/pages/register/RegisterForm.tsx),
   [`lib/core-api/membership.ts`](../../lib/core-api/membership.ts)):
-  - full name, any valid email address, a category, a discipline, up to four interests and
-    consent (version `2026-11-v2`);
+  - full name, any valid email address, a category, up to four interests and consent (version
+    `2026-11-v2`). No discipline (Core ADR 0037): members set it in their profile;
   - by category (Core's `GET /membership-options` decides):
     - a University Student gives a university (listed, or "Other" with its name) and an
       academic year;
@@ -234,7 +236,7 @@ loads, in parallel:
 
 | Action                                  | Request                                                          | Rules (website check; Core checks again)                                                                                                                                          |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Edit phone, category, university, year, discipline, interests | `PATCH /me/profile {phone, category, institution, institutionName, academicYear, discipline, interests}` | The registration rules for the category (`draftProblems`, `editOf`); year 1–5 for students only; a known discipline; at most 4 distinct known interests; phone empty or international. Hidden unless both the site switch and Core's `features.profileEditing` allow it. |
+| Edit phone, category, university, year, discipline, interests | `PATCH /me/profile {phone, category, institution, institutionName, academicYear, discipline, interests}` | The registration rules for the category (`draftProblems`, `editOf`); year 1–5 for students only; an optional discipline (one of the seven, or "No discipline" to clear it, Core ADR 0037); at most 4 distinct known interests; phone empty or international. Hidden unless both the site switch and Core's `features.profileEditing` allow it. |
 | Upload or replace photo                 | `PUT /me/profile/photo` with the raw JPEG or PNG body            | At most 3 MiB; Core re-encodes. Hidden unless both switches allow it.                                                                                                             |
 | Remove photo                            | `DELETE /me/profile/photo`                                       | Always allowed                                                                                                                                                                    |
 | Correct name (or a legacy student ID)                         | `POST /me/profile/changes {field, value}`                        | `full_name` 2–200 characters; `university_id` 6–10 digits, offered only to members whose record has one (the earlier SQU-only form). A membership reviewer decides it in Core's dashboard.                                                                  |
@@ -242,6 +244,19 @@ loads, in parallel:
 Results are validated before rendering: `toOwnProfile` drops unknown disciplines and interests.
 `401` sends the visitor to sign in, `403 MEMBER_REQUIRED` shows the non-member state, and `503`
 shows a retry.
+
+### Committee & team (Core ADR 0038)
+
+[`CommitteeMembershipCard.tsx`](../../components/pages/profile/CommitteeMembershipCard.tsx) loads
+`GET /me/committees` ([`member-committees.ts`](../../lib/core-api/member-committees.ts)) and shows
+each committee the member is on, with the team. With no approval, the member joins a committee
+(when on none), changes or leaves the team, moves to another committee, or leaves, through
+`PATCH /me/committees {from, committee, team}`; Core answers with the new state, which replaces
+what is shown. Only what is open now is offered (`choicesFor`): a committee itself when open,
+otherwise through its open teams; the member's own committee and current team stay selectable.
+A member who leads there sees why the change waits for an administrator (`LEADERSHIP_HELD`), and
+an archived committee cannot be changed. A refusal that means the choices changed (`CLOSED`,
+`NOT_FOUND`…) reads them again. English and Arabic.
 
 ### SQU verification and committee leadership (Core ADR 0025)
 

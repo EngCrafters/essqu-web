@@ -3,10 +3,8 @@
 import Link from 'next/link'
 import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { useI18n } from '@/components/i18n/I18nProvider'
-import { DisciplineSymbol } from '@/components/ui/DisciplineSymbol'
 import { IconArrowRight } from '@/components/ui/icons'
-import { DISCIPLINES, DISCIPLINE_BY_ID, type DisciplineId } from '@/content/disciplines'
-import { DISCIPLINE_COLOR, SKILLS, type SkillId } from '@/content/platform/taxonomy'
+import { SKILLS, type SkillId } from '@/content/platform/taxonomy'
 import {
   fetchApplicationStatus,
   forgetApplication,
@@ -28,7 +26,7 @@ import { memberAuthClient, setAccountPassword, signInWithAccountToken, signUpApp
 import type { AuthProblem } from '@/lib/member-auth/errors'
 import { MIN_PASSWORD_LENGTH, checkConfirmation, checkPassword } from '@/lib/member-auth/password'
 
-type Field = 'name' | 'email' | 'category' | 'institution' | 'institutionName' | 'year' | 'discipline' | 'password' | 'confirmPassword' | 'interests' | 'consent'
+type Field = 'name' | 'email' | 'category' | 'institution' | 'institutionName' | 'year' | 'password' | 'confirmPassword' | 'interests' | 'consent'
 /** The applicant's own sign-in, set up with Supabase Auth after Core accepted the application. */
 type Account =
   | { state: 'idle' }
@@ -65,12 +63,13 @@ const FROM_CORE: Record<Exclude<ApplicationField, 'committee' | 'team'>, Field> 
   institution: 'institution',
   institutionName: 'institutionName',
   academicYear: 'year',
-  discipline: 'discipline',
   interests: 'interests',
   consent: 'consent',
 }
 
-const EMPTY = { name: '', email: '', category: '', institution: '', institutionName: '', year: '', discipline: '', consent: false }
+// Core ADR 0037: no discipline. Registration asks only what membership needs; members add their
+// discipline in their profile.
+const EMPTY = { name: '', email: '', category: '', institution: '', institutionName: '', year: '', consent: false }
 
 /**
  * The membership application (Core ADRs 0017 and 0025). Anyone may apply; the category decides
@@ -188,7 +187,6 @@ export function RegisterForm({
       else if (institutionName.length < 2 || institutionName.length > 120 || CONTROL.test(institutionName)) e.institutionName = c.errors.institutionNameInvalid
     } else if (asksInstitution && category?.institution === 'required' && !values.institution) e.institution = c.errors.institutionRequired
     if (asksYear && !values.year) e.year = c.errors.yearRequired
-    if (!values.discipline) e.discipline = c.errors.disciplineRequired
     if (authSettings) {
       const problem = checkPassword(password)
       if (problem) e.password = problem === 'required' ? c.errors.passwordRequired : problem === 'too-short' ? c.errors.passwordShort(MIN_PASSWORD_LENGTH) : c.errors.passwordLong
@@ -288,7 +286,6 @@ export function RegisterForm({
         institution: values.institution,
         institutionName: values.institutionName,
         academicYear: values.year,
-        discipline: values.discipline,
         interests,
         committee,
         team,
@@ -337,7 +334,6 @@ export function RegisterForm({
             institution: c.errors.institutionRequired,
             institutionName: c.errors.institutionNameInvalid,
             year: c.errors.yearRequired,
-            discipline: c.errors.disciplineRequired,
             interests: c.errors.interestsMax,
             consent: c.errors.consent,
             password: undefined,
@@ -462,24 +458,24 @@ export function RegisterForm({
 
   const id = (f: Field) => `${uid}-${f}`
   const described = (f: Field, hint = true) => [hint ? `${id(f)}-hint` : '', shown(f) ? `${id(f)}-error` : ''].filter(Boolean).join(' ') || undefined
-  const discipline = values.discipline as DisciplineId | ''
   const since = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-OM-u-nu-latn' : 'en-GB', { month: 'short', year: 'numeric' }).format(new Date())
   const listed = asksInstitution && values.institution && !typedInstitution ? options?.institutions.find((i) => i.id === values.institution) : null
   const institutionLabel = listed ? l(listed.name) : typedInstitution ? values.institutionName.trim() : ''
 
   const memberCard = (
-    <div className={styles.card} style={{ '--key': discipline ? DISCIPLINE_COLOR[discipline] : 'var(--border-strong)' } as CSSProperties} aria-hidden="true">
+    <div className={styles.card} style={{ '--key': 'var(--border-strong)' } as CSSProperties} aria-hidden="true">
       <div className={styles.cardTop}>
         <span>{c.card}</span>
         <span className={styles.cardFlag}>{c.cardPreview}</span>
       </div>
       <div className={styles.cardMain}>
-        <span className={styles.cardSymbol}>{discipline ? <DisciplineSymbol id={discipline} /> : <span className={styles.cardBlank} />}</span>
+        <span className={styles.cardSymbol}>
+          <span className={styles.cardBlank} />
+        </span>
         <div className={styles.cardWho}>
           <span className={styles.cardName} data-empty={!values.name.trim() || undefined}>
             {values.name.trim() || c.cardName}
           </span>
-          <span className={styles.cardDiscipline}>{discipline ? l(DISCIPLINE_BY_ID[discipline].name) : '—'}</span>
           {institutionLabel ? (
             <span className={styles.cardInstitution} dir="auto">
               {institutionLabel}
@@ -569,13 +565,17 @@ export function RegisterForm({
   if (status && (justSent || status.status !== 'rejected')) {
     const submittedOn = new Intl.DateTimeFormat(intl, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Muscat' }).format(new Date(status.submittedAt))
     const pending = status.status === 'pending_review'
-    // Core ADR 0036: the committee request, named from the committees (this visit) or the status.
+    // Core ADRs 0036 and 0038: the committee chosen, named from the committees (this visit) or the status.
     const sentCommittee = sentChoice && sentChoice.committee !== SOCIETY_ONLY ? options?.committees.find((x) => x.id === sentChoice.committee) : null
     const sentTeam = sentCommittee && sentChoice?.team ? sentCommittee.teams.find((x) => x.id === sentChoice.team) : null
     const shownName = (n: { en: string; ar: string | null }) => (locale === 'ar' ? (n.ar ?? n.en) : n.en)
     const enrollmentLine = justSent
       ? sentCommittee
-        ? c.enrollment.pending(c.enrollment.where(text.name(sentCommittee), sentTeam ? text.teamName(sentTeam.name) : null))
+        ? // Core ADR 0038: no approval. With the membership already active (immediate accounts) the
+          // member is on the roster now; otherwise they join it when the membership starts.
+          c.enrollment[account.state === 'active' && account.member ? 'joined' : 'accepted'](
+            c.enrollment.where(text.name(sentCommittee), sentTeam ? text.teamName(sentTeam.name) : null),
+          )
         : sentChoice
           ? c.enrollment.societyOnly
           : null
@@ -737,35 +737,6 @@ export function RegisterForm({
       {shown('year') && (
         <p id={`${id('year')}-error`} className={styles.error}>
           {shown('year')}
-        </p>
-      )}
-    </div>
-  )
-
-  const disciplineField = (
-    <div className={styles.field} data-invalid={Boolean(shown('discipline')) || undefined}>
-      <label htmlFor={id('discipline')}>{c.discipline}</label>
-      <select
-        id={id('discipline')}
-        value={values.discipline}
-        onChange={(e) => {
-          edited('discipline')
-          setValues((v) => ({ ...v, discipline: e.target.value }))
-        }}
-        onBlur={() => setTouched((x) => ({ ...x, discipline: true }))}
-        aria-invalid={Boolean(shown('discipline'))}
-        aria-describedby={described('discipline', false)}
-      >
-        <option value="">{c.disciplinePlaceholder}</option>
-        {DISCIPLINES.map((d) => (
-          <option key={d.id} value={d.id}>
-            {l(d.name)}
-          </option>
-        ))}
-      </select>
-      {shown('discipline') && (
-        <p id={`${id('discipline')}-error`} className={styles.error}>
-          {shown('discipline')}
         </p>
       )}
     </div>
@@ -995,14 +966,7 @@ export function RegisterForm({
               </div>
             ) : null}
 
-            {asksYear && !asksInstitution ? (
-              <div className={styles.row}>
-                {yearField}
-                {disciplineField}
-              </div>
-            ) : (
-              disciplineField
-            )}
+            {asksYear && !asksInstitution ? yearField : null}
 
             {authSettings ? passwordFields : null}
 

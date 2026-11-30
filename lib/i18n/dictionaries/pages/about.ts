@@ -198,7 +198,6 @@ export const leadershipAr: LeadershipCopy = {
     forum: 'لجنة المنتدى',
     evening: 'اللجنة المسائية',
     media: 'اللجنة الإعلامية',
-    'technical-team': 'الفريق التقني',
   },
   profileEyebrow: 'قيادة الجماعة',
   profileRoles: 'المناصب',
