@@ -565,13 +565,17 @@ export function RegisterForm({
   if (status && (justSent || status.status !== 'rejected')) {
     const submittedOn = new Intl.DateTimeFormat(intl, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Muscat' }).format(new Date(status.submittedAt))
     const pending = status.status === 'pending_review'
-    // Core ADR 0036: the committee request, named from the committees (this visit) or the status.
+    // Core ADRs 0036 and 0038: the committee chosen, named from the committees (this visit) or the status.
     const sentCommittee = sentChoice && sentChoice.committee !== SOCIETY_ONLY ? options?.committees.find((x) => x.id === sentChoice.committee) : null
     const sentTeam = sentCommittee && sentChoice?.team ? sentCommittee.teams.find((x) => x.id === sentChoice.team) : null
     const shownName = (n: { en: string; ar: string | null }) => (locale === 'ar' ? (n.ar ?? n.en) : n.en)
     const enrollmentLine = justSent
       ? sentCommittee
-        ? c.enrollment.pending(c.enrollment.where(text.name(sentCommittee), sentTeam ? text.teamName(sentTeam.name) : null))
+        ? // Core ADR 0038: no approval. With the membership already active (immediate accounts) the
+          // member is on the roster now; otherwise they join it when the membership starts.
+          c.enrollment[account.state === 'active' && account.member ? 'joined' : 'accepted'](
+            c.enrollment.where(text.name(sentCommittee), sentTeam ? text.teamName(sentTeam.name) : null),
+          )
         : sentChoice
           ? c.enrollment.societyOnly
           : null

@@ -30,6 +30,7 @@ import { SITE_FEATURES } from '@/lib/site-features'
 import { AccountSettings } from './AccountSettings'
 import { CertificatesCard } from './CertificatesCard'
 import { CheckInPassCard } from './CheckInPassCard'
+import { CommitteeMembershipCard } from './CommitteeMembershipCard'
 import { EmailPreferences } from './EmailPreferences'
 import { PhotoControl, type PhotoOutcome } from './PhotoControl'
 import { ProfileDetails } from './ProfileDetails'
@@ -440,9 +441,10 @@ function OwnProfileView({
         </div>
       </section>
 
-      {/* Two independent cards: each loads its own Core endpoint and fails on its own. */}
+      {/* Independent cards: each loads its own Core endpoint and fails on its own. */}
       <div className={m.section}>
         <div className={`container ${m.cards}`}>
+          <CommitteeMembershipCard authSettings={authSettings} coreBase={coreBase} />
           <SquVerificationCard authSettings={authSettings} coreBase={coreBase} />
           <LeadershipCard authSettings={authSettings} coreBase={coreBase} />
         </div>

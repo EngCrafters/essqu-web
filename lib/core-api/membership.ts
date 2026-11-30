@@ -274,11 +274,17 @@ export async function setUpImmediateAccount(baseUrl: string, statusToken: string
   }
 }
 
-/** Core ADR 0036: the committee request a registration made, and where it stands. */
+/**
+ * The committee a registration chose, and where it stands. Core ADR 0038: `accepted` (joins the
+ * roster when the membership starts), `joined`, `not_on_roster` (left or changed it since),
+ * `cancelled`; an earlier request may still read `pending`, `approved` or `declined`.
+ */
+export type EnrollmentStatus = 'accepted' | 'joined' | 'not_on_roster' | 'cancelled' | 'pending' | 'approved' | 'declined'
+const ENROLLMENT_STATUSES: readonly string[] = ['accepted', 'joined', 'not_on_roster', 'cancelled', 'pending', 'approved', 'declined']
 export type Enrollment = {
   committee: { en: string; ar: string | null }
   team: { en: string; ar: string | null } | null
-  status: 'pending' | 'approved' | 'declined' | 'cancelled'
+  status: EnrollmentStatus
 }
 
 export type ApplicationStatus =
@@ -302,8 +308,8 @@ export function toEnrollment(value: unknown): Enrollment | null {
   if (!isRecord(value)) return null
   const committee = nameOf(value.committee)
   const status = value.status
-  if (!committee || (status !== 'pending' && status !== 'approved' && status !== 'declined' && status !== 'cancelled')) return null
-  return { committee, team: nameOf(value.team), status }
+  if (!committee || typeof status !== 'string' || !ENROLLMENT_STATUSES.includes(status)) return null
+  return { committee, team: nameOf(value.team), status: status as EnrollmentStatus }
 }
 
 /** The applicant's own status, by the token kept in this browser. The token travels in the body. */
