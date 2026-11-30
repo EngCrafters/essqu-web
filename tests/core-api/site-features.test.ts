@@ -9,10 +9,15 @@ import { PAGE_IDS, type PageId, type PageState } from '@/lib/site-features'
 const all = (state: PageState) => Object.fromEntries(PAGE_IDS.map((id) => [id, state])) as Record<PageId, PageState>
 
 describe('page states from config/site-features.json', () => {
-  it('sets Disciplines to Coming Soon and keeps the open pages open', () => {
-    assert.equal(pageState('disciplines'), 'coming-soon')
-    assert.equal(isComingSoon('disciplines'), true)
-    assert.equal(upcomingAt('/disciplines'), 'disciplines')
+  it('keeps Disciplines enabled and Members and Network coming soon', () => {
+    assert.equal(pageState('disciplines'), 'enabled')
+    assert.equal(isComingSoon('disciplines'), false)
+    assert.equal(upcomingAt('/disciplines'), undefined)
+    for (const id of ['members', 'network'] as const) {
+      assert.equal(pageState(id), 'coming-soon')
+      assert.equal(isComingSoon(id), true)
+      assert.equal(upcomingAt(`/${id}`), id)
+    }
     for (const id of ['events', 'activities', 'projects', 'about', 'leadership', 'certificates', 'register', 'profile'] as const) {
       assert.equal(isOpen(id), true, id)
       assert.equal(isDisabled(id), false, id)
@@ -50,7 +55,7 @@ describe('page states from config/site-features.json', () => {
   it('answers a disabled page with Not Found, and lets the others through', () => {
     assert.throws(() => gatePage('leadership', 'disabled'), (error: Error & { digest?: string }) => error.digest === 'NEXT_HTTP_ERROR_FALLBACK;404')
     assert.equal(gatePage('leadership', 'enabled'), 'enabled')
-    assert.equal(gatePage('disciplines'), 'coming-soon')
+    assert.equal(gatePage('disciplines'), 'enabled')
   })
 
   it('has Coming Soon copy for every page, in both languages', () => {
