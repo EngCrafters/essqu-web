@@ -2,25 +2,12 @@ import Link from 'next/link'
 import type { Position } from '@/content/structure'
 import { LeadershipTree } from '@/components/sections/LeadershipTree'
 import { Portrait } from '@/components/ui/Portrait'
-import { leaderPhoto, type Leader, type Leadership, type LeadershipCommittee, type LeadershipPosition } from '@/lib/core-api/leadership'
+import type { Leader, Leadership, LeadershipCommittee, LeadershipPosition } from '@/lib/core-api/leadership'
 import type { LeadershipCopy } from '@/lib/i18n/dictionaries/pages/about'
+import { person, profileHref } from './board'
 import styles from './Leadership.module.css'
 
 type Locale = 'en' | 'ar'
-
-const profileHref = (leader: Leader) => `/leadership/${leader.memberId}`
-
-/** A leader as the shared portrait and tree components expect them. */
-function person(leader: Leader, position: LeadershipPosition) {
-  const src = leaderPhoto(leader)
-  return {
-    name: { en: leader.name, ar: leader.name },
-    portrait: src
-      ? { src, width: 512, height: 512, alt: { en: `${leader.name}, ${position.label.en}`, ar: `${leader.name}، ${position.label.ar}` } }
-      : null,
-    portraitFocus: '50% 40%',
-  }
-}
 
 export const committeeName = (committee: LeadershipCommittee, locale: Locale, c: LeadershipCopy) =>
   (locale === 'ar' ? c.committeeNames[committee.slug] : undefined) ?? committee.name

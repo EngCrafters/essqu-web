@@ -27,6 +27,8 @@ lib/core-api/
   member-projects.ts   browser: own projects and project images
   projects.ts          strict project content schema shared by the public and member paths
   projects-public.ts   public project snapshot → the site's Project model
+  statistics.ts        published statistics (Core ADR 0039): validation, the strip's figures, the chart's years
+  statistics.server.ts getPublicStatistics(): no-store (Core shares it at the edge for 30 s)
 lib/member-auth/
   config.server.ts     reads SUPABASE_URL and SUPABASE_ANON_KEY (validated)
   client.ts            browser Supabase client (implicit flow, custom storage), sign-up helper
@@ -75,6 +77,9 @@ allows no credentials.
 | `certificates.ts` `verifyCertificate`; `VerifyPanel.tsx`            | `GET /certificates/verify/{number}`            | Public verification; no key, no session                               |
 | `certificates.ts` `checkCertificateLink`, `downloadWithLink`; `LinkDownload.tsx` | `POST /certificates/download`                  | External recipient's link: the token goes in the body                 |
 | `leadership.server.ts` `getLeadership`; `/leadership`, `/leadership/[id]`        | `GET /leadership`                              | The leadership tree (server side, no key); `toLeadership` fails closed |
+| `leadership.server.ts` `getLeadership` → `boardLeadership`; `/` and `/about` | `GET /leadership` | The Board Administration's appointed leaders (Core ADR 0039); nothing named when there are none |
+| `statistics.server.ts` `getPublicStatistics`; `/` and `/about` | `GET /statistics` | The home and About figures and the annual record (Core ADR 0039); sections left out when off or unavailable |
+| `components/analytics/VisitBeacon.tsx` (browser, every page) | `POST /visits` | One visit a day per browser, no body; automated browsers send nothing (Core ADR 0039) |
 | `app/media/leaders/[id]/route.ts`                                                | `GET /leadership/{id}/photo`                   | A current leader's photo, proxied                                     |
 | `RegistrationPanel.tsx`                                             | `POST /me/events/{eventId}/registrations`      | Member registration                                                   |
 | `RegistrationPanel.tsx`; `member-profile.ts` `saveOwnProfile`       | `PATCH /me/profile`                            | Save the phone, or the editable profile fields                        |

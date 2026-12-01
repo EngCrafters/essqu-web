@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { IBM_Plex_Sans_Arabic, Manrope, Space_Grotesk } from 'next/font/google'
+import { VisitBeacon } from '@/components/analytics/VisitBeacon'
 import { I18nProvider } from '@/components/i18n/I18nProvider'
 import { getRegistrationBaseUrl } from '@/lib/core-api/events.server'
 import { MemberAccountProvider } from '@/lib/member-auth/account'
@@ -72,6 +73,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <MemberAccountProvider settings={getMemberAuthConfig()} coreBase={getRegistrationBaseUrl()}>
             {children}
           </MemberAccountProvider>
+          {/* Core ADR 0039: the website-visitors figure, counted once a day per browser. */}
+          <VisitBeacon coreBase={getRegistrationBaseUrl()} />
         </I18nProvider>
       </body>
     </html>

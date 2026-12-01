@@ -1,41 +1,39 @@
 import Link from 'next/link'
-import { LEADERSHIP } from '@/content/structure'
+import { boardLeadership } from '@/components/pages/leadership/board'
 import { IconArrowRight } from '@/components/ui/icons'
+import { getLeadership } from '@/lib/core-api/leadership.server'
 import { getI18n } from '@/lib/i18n/server'
 import { LeadershipTree } from './LeadershipTree'
 import styles from './Leadership.module.css'
 import { routes } from '@/lib/routes'
 
+/**
+ * The Board Administration's current leaders (Core ADR 0039), from the appointment system through
+ * `GET /v1/leadership`: appointments, replacements and revocations show within about a minute. With
+ * nobody appointed (or Core unavailable) the section says so and names nobody.
+ */
 export async function Leadership() {
-  const { t, l } = await getI18n()
-  const positions = [LEADERSHIP.president, ...LEADERSHIP.vicePresidents]
-  const allVacant = positions.every((p) => !p.holder)
+  const { t } = await getI18n()
+  const board = boardLeadership(await getLeadership())
 
   return (
     <section id="leadership" className={`section ${styles.section}`} aria-labelledby="leadership-title">
       <div className="container">
         <header className={styles.head}>
-          {LEADERSHIP.term && (
-            <p className={styles.term} data-reveal="rise">
-              {l(LEADERSHIP.term)}
-            </p>
-          )}
           <h2 id="leadership-title" className="section-title" data-reveal="heading">
             {t.leadership.title}
           </h2>
-          <p className={`section-lead ${styles.lead}`} data-reveal="rise">
-          </p>
-          {allVacant && (
+          {!board && (
             <p className={`preview-note ${styles.note}`} data-reveal="rise">
               <span className="status-dot" aria-hidden="true" />
               <span>
-                <strong>{t.leadership.rosterStrong}</strong> {t.leadership.rosterBody}
+                <strong>{t.leadership.noneStrong}</strong> {t.leadership.noneBody}
               </span>
             </p>
           )}
         </header>
 
-        <LeadershipTree />
+        {board && <LeadershipTree leadership={board} labels={{ root: t.leadership.seniorLeadership, second: t.leadership.seniorLeadership }} />}
 
         <div className={styles.cta} data-reveal="rise">
           <Link href={routes.leadership} className="btn btn--secondary">

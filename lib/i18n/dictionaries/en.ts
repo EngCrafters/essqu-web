@@ -75,6 +75,14 @@ export const en = {
     yearRange: (from: number, to: number) => `${from} to ${to}`,
     seeNote: (n: number) => `(see note ${n})`,
     note: (n: number) => `Note ${n}:`,
+    // Core ADR 0039: the default wording of each live figure (the dashboard may replace it).
+    labels: {
+      members: 'Society members',
+      visitors: 'Website visitors',
+      projects: 'Society projects',
+      events: 'Society events',
+      leaders: 'Leadership members',
+    },
   },
 
   overview: {
@@ -156,6 +164,9 @@ export const en = {
     seniorLeadership: 'Senior leadership',
     vicePresidents: 'Vice Presidents',
     nameToBeAnnounced: 'Name to be announced',
+    // Core ADR 0039: from the appointment system; nobody is named before an appointment.
+    noneStrong: 'No leaders appointed yet.',
+    noneBody: 'The Board Administration’s leaders appear here as soon as they are appointed.',
   },
 
   structure: {

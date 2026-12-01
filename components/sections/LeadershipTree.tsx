@@ -4,7 +4,7 @@ import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Link from 'next/link'
-import { useRef } from 'react'
+import { useRef, type CSSProperties } from 'react'
 import { LEADERSHIP, type Position } from '@/content/structure'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { Portrait } from '@/components/ui/Portrait'
@@ -52,8 +52,9 @@ function Profile({ position, size, bilingual }: { position: Position; size: 'lg'
 }
 
 /**
- * President above, three Vice Presidents beneath, joined by fine connectors. A nested list, so
- * the hierarchy is real structure; the lines are decoration and draw in order on arrival.
+ * One leader above, the others beneath, joined by fine connectors. A nested list, so the hierarchy
+ * is real structure; the lines are decoration and draw in order on arrival. The second row takes as
+ * many columns as it has leaders (up to four a row), and with none it is not drawn.
  */
 export function LeadershipTree({
   leadership = LEADERSHIP,
@@ -115,20 +116,24 @@ export function LeadershipTree({
           <div className={styles.president} data-part="president">
             <Profile position={leadership.president} size="lg" bilingual={bilingual} />
           </div>
-          <span className={styles.stem} data-part="stem" aria-hidden="true" />
-          <div className={styles.branch}>
-            <span className={styles.bar} data-part="bar" aria-hidden="true" />
-            <ul className={styles.vps} aria-label={labels?.second ?? t.leadership.vicePresidents}>
-              {leadership.vicePresidents.map((vp) => (
-                <li key={vp.id} className={styles.vp}>
-                  <span className={styles.drop} data-part="drop" aria-hidden="true" />
-                  <div data-part="vp">
-                    <Profile position={vp} size="md" bilingual={bilingual} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {leadership.vicePresidents.length > 0 && (
+            <>
+              <span className={styles.stem} data-part="stem" aria-hidden="true" />
+              <div className={styles.branch} style={{ '--cols': Math.min(leadership.vicePresidents.length, 4) } as CSSProperties}>
+                <span className={styles.bar} data-part="bar" aria-hidden="true" />
+                <ul className={styles.vps} aria-label={labels?.second ?? t.leadership.vicePresidents}>
+                  {leadership.vicePresidents.map((vp) => (
+                    <li key={vp.id} className={styles.vp}>
+                      <span className={styles.drop} data-part="drop" aria-hidden="true" />
+                      <div data-part="vp">
+                        <Profile position={vp} size="md" bilingual={bilingual} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </>
+          )}
         </li>
       </ul>
     </div>

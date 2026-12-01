@@ -722,6 +722,26 @@
   box-shadow: inset 0 0 0 1px var(--c);
 }
 
+/* Core ADR 0039: an unknown figure is a short dashed marker, never a zero-height column; a figure
+   the dashboard hides has no column at all. */
+.colBar[data-unknown] {
+  height: 14%;
+  border: 1.5px dashed var(--c);
+  border-bottom: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.colBar[data-absent] {
+  visibility: hidden;
+}
+
+.readValue[data-unknown] {
+  color: var(--text-secondary);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
 .colTick {
   position: absolute;
   top: 100%;

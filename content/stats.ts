@@ -12,7 +12,7 @@ import type { Localized } from '@/lib/i18n'
  * - `note` renders as a visible footnote; use it whenever a figure needs qualifying.
  */
 
-export type StatIcon = 'members' | 'visitors' | 'projects' | 'events'
+export type StatIcon = 'members' | 'visitors' | 'projects' | 'events' | 'leaders'
 
 export type StatValue =
   | { kind: 'count'; value: number | null; /** e.g. '+' for "1,200+" */ suffix?: string }
@@ -34,53 +34,10 @@ export interface SocietyStat {
 }
 
 /**
- * The homepage strip. None of these four has a verified source in the project yet, so each
- * carries a DEMONSTRATION value (`demo: true`): it counts up like a real figure but is labelled
- * "Demo figure" on the page, with a note that the figures are not verified.
- *
- * To publish a real figure, set `value`, `reportingPeriod` and `source`, and remove `demo`.
- * - members: the society's membership register;
- * - visitors: real site analytics (e.g. the host's analytics), never a hand-made counter;
- * - projects / events: the society's own records (the entries on this site are samples).
+ * The home page's and About page's figures come from Core (`GET /v1/statistics`, Core ADR 0039),
+ * managed in the dashboard's Statistics Management; the demonstration figures that stood here are
+ * gone. Without Core the sections are left out rather than shown with invented numbers.
  */
-export const SOCIETY_STATS: SocietyStat[] = [
-  {
-    id: 'members',
-    icon: 'members',
-    stat: { kind: 'count', value: 1250 },
-    demo: true,
-    label: { en: 'Society members', ar: 'أعضاء الجماعة' },
-    reportingPeriod: null,
-    source: null,
-  },
-  {
-    id: 'visitors',
-    icon: 'visitors',
-    stat: { kind: 'count', value: 18400 },
-    demo: true,
-    label: { en: 'Website visitors', ar: 'زوّار الموقع' },
-    reportingPeriod: null,
-    source: null,
-  },
-  {
-    id: 'projects',
-    icon: 'projects',
-    stat: { kind: 'count', value: 86 },
-    demo: true,
-    label: { en: 'Society projects', ar: 'مشاريع الجماعة' },
-    reportingPeriod: null,
-    source: null,
-  },
-  {
-    id: 'events',
-    icon: 'events',
-    stat: { kind: 'count', value: 140 },
-    demo: true,
-    label: { en: 'Society events', ar: 'فعاليات الجماعة' },
-    reportingPeriod: null,
-    source: null,
-  },
-]
 
 const HISTORICAL_NOTE: Localized = {
   en: 'As recorded in the society’s own overview. The date these counts were reported is not stated, so they may not be current totals.',

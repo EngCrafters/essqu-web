@@ -8,7 +8,9 @@ import { ScrollReveals } from '@/components/motion/ScrollReveals'
 import { Convergence } from '@/components/pages/about/Convergence'
 import styles from '@/components/pages/about/About.module.css'
 import { RecordChart } from '@/components/pages/about/RecordChart'
+import { boardLeadership } from '@/components/pages/leadership/board'
 import { trussGeometry } from '@/components/pages/leadership/truss'
+import { StatsStrip } from '@/components/sections/StatsStrip'
 import { CtaBand } from '@/components/platform/Platform'
 import { IconArrowRight } from '@/components/ui/icons'
 import { Portrait } from '@/components/ui/Portrait'
@@ -16,8 +18,10 @@ import { ACTIVITIES, leadPhoto } from '@/content/activities'
 import { SOCIETY_PHOTOS } from '@/content/media'
 import { OVERVIEW } from '@/content/overview'
 import { SOCIETY_FACTS } from '@/content/stats'
-import { COMMITTEES, LEADERSHIP } from '@/content/structure'
-import { getYearlyRecord } from '@/lib/data'
+import { COMMITTEES } from '@/content/structure'
+import { getLeadership } from '@/lib/core-api/leadership.server'
+import { recordYears, statsFor } from '@/lib/core-api/statistics'
+import { getPublicStatistics } from '@/lib/core-api/statistics.server'
 import { getI18n } from '@/lib/i18n/server'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -41,12 +45,22 @@ export default async function AboutPage() {
   const { t, l, locale } = await getI18n()
   const c = t.platform.aboutPage
   const records = SOCIETY_FACTS.filter((f) => f.id === 'exhibitions' || f.id === 'gatherings')
-  const truss = trussGeometry(COMMITTEES.length, LEADERSHIP.vicePresidents.length)
-  const record = await getYearlyRecord()
-  const seats = [
-    { position: LEADERSHIP.president, joint: { x: truss.apex.x, y: PRESIDENT_SEAT }, rank: 'president' as const },
-    ...LEADERSHIP.vicePresidents.map((position, i) => ({ position, joint: truss.upper[truss.vpIndex[i]!]!, rank: 'vp' as const })),
-  ]
+  // Core ADR 0039: the published figures and record, and the Board Administration's appointed leaders.
+  const [statistics, tree] = await Promise.all([getPublicStatistics(), getLeadership()])
+  const stats = statistics ? statsFor(statistics.pages.about, t.stats.labels) : []
+  const currentYear = Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Muscat' }).format(new Date()))
+  const record = statistics?.chart ? recordYears(statistics.chart, currentYear) : null
+  const board = boardLeadership(tree)
+  const committeeCount = tree ? tree.committees.filter((cm) => !cm.board).length : COMMITTEES.length
+  const others = board?.vicePresidents ?? []
+  // The deck has room for every leader on the upper chord, however many there are.
+  const truss = trussGeometry(Math.max(committeeCount, others.length + 1, 2), others.length)
+  const seats = board
+    ? [
+        { position: board.president, joint: { x: truss.apex.x, y: PRESIDENT_SEAT }, rank: 'president' as const },
+        ...others.map((position, i) => ({ position, joint: truss.upper[truss.vpIndex[i]!]!, rank: 'vp' as const })),
+      ]
+    : []
 
   return (
     <>
@@ -64,6 +78,8 @@ export default async function AboutPage() {
           {c.scrollCue}
         </p>
       </Convergence>
+
+      {stats.length > 0 && <StatsStrip stats={stats} />}
 
       {/* Purpose: the society's own overview, set as a specification. */}
       <section className={`section ${styles.purpose}`} aria-labelledby="purpose-title">
@@ -174,7 +190,7 @@ export default async function AboutPage() {
               {c.recordLead}
             </p>
           </div>
-          <RecordChart years={record.years} sample={record.sample} />
+          {record && <RecordChart years={record} />}
           <dl className={styles.verified}>
             <div>
               <dt>{c.founded}</dt>
@@ -243,8 +259,13 @@ export default async function AboutPage() {
                 </li>
               ))}
             </ul>
+            {!board && (
+              <p className={styles.recordsNote}>
+                <strong>{t.leadership.noneStrong}</strong> {t.leadership.noneBody}
+              </p>
+            )}
             <figcaption className={styles.deckLabel} style={at(600, truss.deck[0]!.y + 46)}>
-              {c.committeesLabel(COMMITTEES.length)}
+              {c.committeesLabel(committeeCount)}
             </figcaption>
           </figure>
         </div>

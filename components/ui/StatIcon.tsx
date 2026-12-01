@@ -35,6 +35,16 @@ const GLYPHS: Record<StatIconId, React.ReactNode> = {
       <path d="M8.2 14.2h2.6v2.6H8.2z" pathLength={1} />
     </>
   ),
+  // One person above two: a small hierarchy, for the leadership figure.
+  leaders: (
+    <>
+      <circle cx="12" cy="6" r="2.4" pathLength={1} />
+      <path d="M8.6 12.2c.6-1.8 1.9-2.8 3.4-2.8s2.8 1 3.4 2.8" pathLength={1} />
+      <circle cx="6.5" cy="15" r="2" pathLength={1} />
+      <circle cx="17.5" cy="15" r="2" pathLength={1} />
+      <path d="M3.5 20.5c.5-1.6 1.6-2.5 3-2.5s2.5.9 3 2.5M14.5 20.5c.5-1.6 1.6-2.5 3-2.5s2.5.9 3 2.5" pathLength={1} />
+    </>
+  ),
 }
 
 export function StatIcon({ id, className }: { id: StatIconId; className?: string }) {

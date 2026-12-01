@@ -153,20 +153,22 @@
     padding-inline-start: 0;
   }
 
-  /* Spans exactly from the first Vice President's centre to the last one's. */
+  /* Spans exactly from the first column's centre to the last one's; the columns follow the number
+     of leaders (--cols, set by the component: up to four a row). */
   .bar {
     top: 0;
     bottom: auto;
-    left: calc((100% - 2 * var(--vp-gap)) / 6);
-    right: calc((100% - 2 * var(--vp-gap)) / 6);
+    left: calc((100% - (var(--cols, 3) - 1) * var(--vp-gap)) / (2 * var(--cols, 3)));
+    right: calc((100% - (var(--cols, 3) - 1) * var(--vp-gap)) / (2 * var(--cols, 3)));
     width: auto;
     height: 1px;
   }
 
   .vps {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
     column-gap: var(--vp-gap);
+    row-gap: var(--space-8);
   }
 
   .vp {
