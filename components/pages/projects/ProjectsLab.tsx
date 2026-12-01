@@ -130,7 +130,7 @@ export function ProjectsLab({ projects, state }: { projects: Project[]; state?: 
               {c.lead}
             </p>
             <Link href="/projects/submit" className="btn btn--on-dark">
-              {l({ en: 'Submit a project · My projects', ar: 'قدّم مشروعاً · مشاريعي' })}
+              {l({ en: 'Submit a project · My projects', ar: 'قدّم مشروعًا · مشاريعي' })}
               <IconArrowRight className="btn__arrow" />
             </Link>
             {bench && (

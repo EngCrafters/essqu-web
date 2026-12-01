@@ -9,7 +9,7 @@ export const activitiesEn = {
   metaDescription: 'Explore past Engineering Society activities, events, programmes, competitions, photos, and records from previous years.',
   eyebrow: 'Engineering Society',
   title: 'Archive',
-  lead: 'Explore past Engineering Society activities, events, programmes, competitions, photos, and records from previous years.',
+  lead: 'Every edition leaves a story behind. Revisit the society’s past programmes, events and competitions, with their photographs and records, year by year.',
   cabinetLabel: 'The archive cabinet: one drawer per activity',
   editions: (n: number) => pluralEn(n, 'edition', 'editions'),
   searchPlaceholder: 'Search titles and summaries',
@@ -39,7 +39,7 @@ export const activitiesAr: ActivitiesCopy = {
   metaDescription: 'استكشف أرشيف الجماعة الهندسية من الفعاليات والبرامج والمسابقات والصور والسجلات من الأعوام السابقة.',
   eyebrow: 'الجماعة الهندسية',
   title: 'الأرشيف',
-  lead: 'استكشف أرشيف الجماعة الهندسية من الفعاليات والبرامج والمسابقات والصور والسجلات من الأعوام السابقة.',
+  lead: 'لكل نسخة حكاية تبقى. عُد إلى برامج الجماعة وفعالياتها ومسابقاتها السابقة، بصورها وسجلاتها، عامًا بعد عام.',
   cabinetLabel: 'خزانة الأرشيف: درج لكل نشاط',
   editions: (n: number) => arCount(n, 'نسخة واحدة', 'نسختان', 'نسخ', 'نسخة'),
   searchPlaceholder: 'ابحث في العناوين والملخصات',
@@ -61,14 +61,14 @@ export const activitiesAr: ActivitiesCopy = {
   emptyBody: 'مع توثيق الجماعة لنسخها السابقة، ستُحفظ كل نسخة هنا حسب النشاط والسنة، مع الصور حين تتوفر.',
   emptyActivity: 'لم تُؤرشف أي نسخة من هذا النشاط بعد.',
 }
-
+//One line representing a year for the group.
 /** /events and /events/[slug]. */
 export const eventsEn = {
   metaTitle: 'Events · Engineering Society',
   metaDescription: 'Workshops, talks, site visits and competitions from the Engineering Society.',
   eyebrow: 'Events',
   title: 'One line through the society’s year.',
-  lead: 'Workshops, talks, visits and competitions on a single timeline: what has happened, where today falls, and what comes next.',
+  lead: "Workshops, lectures, visits, and competitions on a single timeline: what has happened, where today falls, and what is coming up this year. 💚❤️🤍",
   featured: 'Featured',
   searchPlaceholder: 'Search events',
   searchLabel: 'Search events',
@@ -183,8 +183,8 @@ export const eventsAr: EventsCopy = {
   metaTitle: 'الفعاليات · الجماعة الهندسية',
   metaDescription: 'ورش عمل ومحاضرات وزيارات ميدانية ومسابقات من الجماعة الهندسية.',
   eyebrow: 'الفعاليات',
-  title: 'خطٌّ واحد عبر عام الجماعة.',
-  lead: 'ورش ومحاضرات وزيارات ومسابقات على خط زمني واحد: ما مضى، وموقع اليوم، وما هو قادم.',
+  title: 'خطٌّ واحد يمثّل عامَ الجماعة.',
+  lead: 'ورش ومحاضرات وزيارات ومسابقات على خط زمني واحد: ما مضى، وموقع اليوم، وما هو قادم خلال هذا العام. 💚❤️🤍',
   featured: 'مميّزة',
   searchPlaceholder: 'ابحث في الفعاليات',
   searchLabel: 'ابحث في الفعاليات',

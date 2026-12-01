@@ -134,7 +134,7 @@ export const platformEn = {
   /** Modules that are not open yet (content/site.ts → COMING_SOON). */
   comingSoon: {
     title: 'Coming Soon',
-    body: 'This part of the Engineering Society platform is currently being prepared.',
+    body: 'We’re still building this part of the Engineering Society platform, and it will open soon.',
     tag: 'Soon',
     status: 'In preparation',
     explore: 'Explore events',

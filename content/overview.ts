@@ -1,9 +1,11 @@
 import type { Localized } from '@/lib/i18n'
 
 /**
- * The society overview, condensed from the text supplied for Draft 4. Facts only: student-run,
- * supported and supervised by the College of Engineering, established 2000–2001, an umbrella
- * body working with seven engineering societies, and its stated aims and activity types.
+ * The society overview, condensed from the text supplied for Draft 4 and the owner's identity
+ * statement (2026-12-01): an engineering community founded by engineers, bringing the engineering
+ * disciplines together; student-run, supported and supervised by the College of Engineering,
+ * established 2000–2001, with its stated aims and activity types. The college's seven engineering
+ * societies are independent: the society is not their umbrella, parent or governing body.
  */
 
 export const OVERVIEW: {
@@ -16,8 +18,8 @@ export const OVERVIEW: {
   heading: { en: 'A community built around engineering.', ar: 'مجتمعٌ تجمعه الهندسة.' },
   paragraphs: [
     {
-      en: 'The Engineering Society is a student-run organisation at Sultan Qaboos University’s College of Engineering, working with the College’s support and supervision. Established in the 2000–2001 academic year, it is the umbrella body that works closely with the college’s seven engineering societies.',
-      ar: 'الجماعة الهندسية منظمة طلابية يديرها الطلاب في كلية الهندسة بجامعة السلطان قابوس، وتعمل بدعم الكلية وإشرافها. تأسست في العام الأكاديمي 2000/2001، وهي المظلة التي تعمل عن قرب مع الجمعيات الهندسية السبع في الكلية.',
+      en: 'The Engineering Society was founded by engineers who believe in the power of knowledge and collaboration, at Sultan Qaboos University’s College of Engineering in the 2000–2001 academic year. Run by students with the College’s support and supervision, it brings together members from every engineering discipline.',
+      ar: 'أسّس الجماعةَ الهندسية مهندسون يؤمنون بقوة المعرفة والعمل المشترك، في كلية الهندسة بجامعة السلطان قابوس خلال العام الأكاديمي 2000/2001. يديرها الطلاب بدعم الكلية وإشرافها، وتجمع أعضاء من مختلف التخصصات الهندسية.',
     },
     {
       en: 'Through seminars, conferences, exhibitions and workshops, it gives students room to learn, build 21st-century skills and share what they know, growing academically, socially and professionally. Its wider aim is to promote research, industrial collaboration and innovation in Oman, and to prepare people to contribute to their communities and the world.',
@@ -34,11 +36,11 @@ export const OVERVIEW: {
       },
     },
     {
-      id: 'umbrella',
-      title: { en: 'One umbrella', ar: 'مظلة واحدة' },
+      id: 'disciplines',
+      title: { en: 'Across disciplines', ar: 'عبر التخصصات' },
       body: {
-        en: 'Working closely with the college’s seven engineering societies.',
-        ar: 'تعمل عن قرب مع الجمعيات الهندسية السبع في الكلية.',
+        en: 'Members from every engineering discipline, creating and achieving together.',
+        ar: 'أعضاء من مختلف التخصصات الهندسية، يُبدعون ويُنجزون معًا.',
       },
     },
     {

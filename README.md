@@ -53,7 +53,7 @@ Platform pages (`app/(platform)/`, sharing the site's navbar, footer and the dem
 
 | Route | The room | Signature |
 | --- | --- | --- |
-| `/about` | Seven systems, one umbrella | Seven discipline symbols converge on the emblem (sticky scroll sequence): the emblem's four disciplines in front, the other three behind; the six activities as a programme board; activities and projects as a pair of columns for every year from the founding (2000) to today, with a readout you can move by pointer, drag or keyboard (sample figures), then the verified facts; the current President and Vice Presidents on the structure drawing (`#structure`) |
+| `/about` | Engineering is our home | Seven discipline symbols converge on the emblem (sticky scroll sequence): the emblem's four disciplines in front, the other three behind; the six activities as a programme board; activities and projects as a pair of columns for every year from the founding (2000) to today, with a readout you can move by pointer, drag or keyboard (sample figures), then the verified facts; the current President and Vice Presidents on the structure drawing (`#structure`) |
 | `/leadership` | The structure hall | President ↓ Vice Presidents ↓ committees drawn as a truss that erects itself on scroll; every seat vacant until confirmed |
 | `/disciplines` | The exhibition floor | A floor plan, then a 3D turntable of seven working machines beside scrolling chapters (each with its areas of practice); on phones and tablets the caption bar sits under the canvas; a network of the disciplines' shared projects |
 | `/activities` | Archive (الأرشيف) | The society's historical archive: six drawers (one per activity) above a year-by-year gallery of prints with a lightbox; search, activity, year and discipline filters. Named Archive in the navbar and footer; the homepage's own Activities section is unchanged |
@@ -112,9 +112,10 @@ Every filterable page keeps its filters in the URL (shareable, survives reload).
 
 ## English | العربية
 
-The society's Arabic name is **الجماعة الهندسية** (English: Engineering Society). The college's
-seven engineering societies, which the society works with, are still written الجمعيات in
-Arabic; change those too if they are also جماعات.
+The society's Arabic name is **الجماعة الهندسية** (English: Engineering Society). It is an
+engineering community founded by engineers, not the umbrella, parent or governing body of the
+college's seven engineering societies (الجمعيات), which are independent; the website does not
+describe them as part of the society.
 
 - **Default:** English. The navbar switch (a single ع / EN toggle on smaller screens) saves the
   choice in a cookie (`es-locale`, one year) and in localStorage.

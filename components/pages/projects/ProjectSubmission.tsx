@@ -213,23 +213,23 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
       return l(
         words(
           'You have reached the active draft limit. Finish an existing submission before creating another.',
-          'وصلت إلى الحد الأقصى للمسودات النشطة. أكمل طلباً موجوداً قبل إنشاء آخر.',
+          'وصلت إلى الحد الأقصى للمسودات النشطة. أكمل طلبًا موجودًا قبل إنشاء آخر.',
         ),
       )
     if (code === 'VALIDATION_ERROR')
       return l(
         words(
           'Check the field limits, image format, and complete https:// or http:// links, then try again.',
-          'تحقق من حدود الحقول وصيغة الصور واكتمال روابط https:// أو http://، ثم حاول مجدداً.',
+          'تحقق من حدود الحقول وصيغة الصور واكتمال روابط https:// أو http://، ثم حاول مجددًا.',
         ),
       )
-    if (code === 'SIGNED_OUT') return l(words('Your session ended. Sign in again to continue.', 'انتهت جلستك. سجّل الدخول مجدداً للمتابعة.'))
+    if (code === 'SIGNED_OUT') return l(words('Your session ended. Sign in again to continue.', 'انتهت جلستك. سجّل الدخول مجددًا للمتابعة.'))
     if (code === 'MEMBER_REQUIRED')
-      return l(words('An approved, active Engineering Society membership is required.', 'يلزم وجود عضوية معتمدة ونشطة في الجمعية الهندسية.'))
+      return l(words('You need an active Engineering Society membership to share a project.', 'تحتاج إلى عضوية فعّالة في الجماعة الهندسية لمشاركة مشروعك.'))
     return l(
       words(
         'Projects are temporarily unavailable. Your unsaved changes are still here; try again shortly.',
-        'خدمة المشاريع غير متاحة مؤقتاً. تعديلاتك غير المحفوظة ما زالت هنا؛ حاول بعد قليل.',
+        'خدمة المشاريع غير متاحة مؤقتًا. تعديلاتك غير المحفوظة ما زالت هنا؛ حاول بعد قليل.',
       ),
     )
   }
@@ -575,7 +575,7 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
                   ? words('Your next idea starts here.', 'هنا تبدأ فكرتك القادمة.')
                   : gate === 'MEMBER_REQUIRED'
                     ? words('A space for society members', 'مساحة لأعضاء الجمعية')
-                    : words('Projects are temporarily unavailable', 'المشاريع غير متاحة مؤقتاً'),
+                    : words('Projects are temporarily unavailable', 'المشاريع غير متاحة مؤقتًا'),
             )}
           </h2>
           {gate === 'SIGNED_OUT' ? (
@@ -583,8 +583,8 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
               <p>
                 {l(
                   words(
-                    'Sign in with your existing Engineering Society account to save a draft or follow a submission.',
-                    'سجّل الدخول بحساب الجمعية الهندسية لحفظ مسودة أو متابعة طلبك.',
+                    'Sign in with your Engineering Society account to save a draft or follow your project.',
+                    'سجّل الدخول بحساب الجماعة الهندسية لحفظ مسودة أو متابعة مشروعك.',
                   ),
                 )}
               </p>
@@ -639,8 +639,8 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
           <p className={styles.hint}>
             {l(
               words(
-                'Drafts stay private. Review decisions and feedback appear here automatically.',
-                'المسودات خاصة بك. تظهر قرارات المراجعة والملاحظات هنا تلقائياً.',
+                'Drafts stay private. Feedback on your project appears here.',
+                'المسودات خاصة بك، وتظهر هنا الملاحظات على مشروعك.',
               ),
             )}
           </p>
@@ -698,8 +698,8 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
             <p className={styles.info}>
               {l(
                 words(
-                  'Your approved version is public. Further edits become a private draft and need a new review before replacing it.',
-                  'نسختك المعتمدة منشورة. تتحول التعديلات اللاحقة إلى مسودة خاصة تحتاج إلى مراجعة جديدة قبل استبدالها.',
+                  'Your project is public. New edits stay in a private draft until they are reviewed.',
+                  'مشروعك منشور، وتبقى تعديلاتك الجديدة في مسودة خاصة حتى تُراجَع.',
                 ),
               )}{' '}
               <Link href={`/projects/${record.id}`}>{l(words('View published project', 'عرض المشروع المنشور'))}</Link>
@@ -711,8 +711,8 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
                 record?.status === 'approved'
                   ? words('Approved and awaiting publication. This revision is locked.', 'معتمد وينتظر النشر. هذه النسخة مقفلة.')
                   : words(
-                      'Your submission is with the reviewers. Fields are locked until a decision is made.',
-                      'طلبك لدى فريق المراجعة. الحقول مقفلة حتى صدور القرار.',
+                      'Your project is being reviewed. You can edit it again once the review is complete.',
+                      'مشروعك قيد المراجعة، ويمكنك تعديله مجددًا بعد اكتمالها.',
                     ),
               )}
             </p>
@@ -722,8 +722,8 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
               {l(
                 notice === 'submitted'
                   ? words(
-                      'Project submitted for review. It will only appear publicly after approval and publication.',
-                      'أُرسل المشروع للمراجعة. لن يظهر للعامة إلا بعد اعتماده ونشره.',
+                      'Your project has been submitted. It goes public once it is approved and published.',
+                      'أُرسل مشروعك، وسيظهر للعامة بعد اعتماده ونشره.',
                     )
                   : notice === 'saved'
                     ? words('Draft saved.', 'حُفظت المسودة.')
@@ -1233,7 +1233,7 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
                     )}
                   </p>
                   {!record ? (
-                    <p className={styles.info}>{l(words('Save your draft first to add project images.', 'احفظ المسودة أولاً لإضافة صور المشروع.'))}</p>
+                    <p className={styles.info}>{l(words('Save your draft first to add project images.', 'احفظ المسودة أولًا لإضافة صور المشروع.'))}</p>
                   ) : (
                     authSettings &&
                     baseUrl && (
@@ -1354,8 +1354,8 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
                   <p className={styles.info}>
                     {l(
                       words(
-                        'Submitting sends your saved draft to the review team. It does not publish it. You can follow decisions and feedback in the history below.',
-                        'يرسل الإرسال المسودة المحفوظة إلى فريق المراجعة ولا ينشرها. يمكنك متابعة القرارات والملاحظات في السجل أدناه.',
+                        'Submitting sends your saved draft for review; it isn’t published yet. Feedback will appear in the history below.',
+                        'يُرسل ذلك مسودتك المحفوظة للمراجعة دون نشرها، وتظهر الملاحظات في السجل أدناه.',
                       ),
                     )}
                   </p>
@@ -1399,8 +1399,8 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
                   <p>
                     {l(
                       words(
-                        'Send this saved version for review? Editing pauses until the reviewers make a decision.',
-                        'هل تريد إرسال هذه النسخة المحفوظة للمراجعة؟ يتوقف التعديل حتى يصدر فريق المراجعة قراره.',
+                        'Send this saved version for review? You can edit it again once the review is complete.',
+                        'هل تريد إرسال هذه النسخة المحفوظة للمراجعة؟ يمكنك تعديلها مجددًا بعد اكتمال المراجعة.',
                       ),
                     )}
                   </p>

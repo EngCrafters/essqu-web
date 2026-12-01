@@ -17,13 +17,16 @@ export default async function SubmitProjectPage() {
   return (
     <>
       <PlatformHero
-        eyebrow={l({ en: 'The Engineering Society · Project workspace', ar: 'الجمعية الهندسية · مساحة المشاريع' })}
-        title={l({ en: 'Build something worth sharing.', ar: 'اصنع ما يستحق المشاركة.' })}
+        eyebrow={l({ en: 'The Engineering Society · Project workspace', ar: 'الجماعة الهندسية · مساحة المشاريع' })}
+        title={l({
+          en: 'Your project’s value begins the moment you share it.',
+          ar: 'قيمة مشروعك تبدأ لحظة مشاركته.',
+        })}
         lead={
           <p>
             {l({
-              en: 'From the first sketch to a reviewed project. Save your progress, tell your team’s story, and follow every decision in one place.',
-              ar: 'من الرسم الأول إلى المشروع المعتمد. احفظ تقدمك، وشارك قصة فريقك، وتابع كل قرار في مكان واحد.',
+              en: 'Great projects aren’t born complete. Open a window onto your team’s journey: the passion of trying, the work behind the scenes, and the moment you arrive.',
+              ar: 'المشاريع العظيمة لا تُولد مكتملة؛ افتح نافذة لفريقك يرى من خلالها الجميع شغف المحاولة، وكواليس التطوير، ولحظة الوصول.',
             })}
           </p>
         }
