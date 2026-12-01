@@ -54,13 +54,6 @@ export const SOCIETY_FACTS: SocietyStat[] = [
     source: 'Society overview supplied for Draft 4',
   },
   {
-    id: 'societies',
-    stat: { kind: 'count', value: 7 },
-    label: { en: 'Engineering societies it works with', ar: 'جمعيات هندسية تعمل معها' },
-    reportingPeriod: null,
-    source: 'Society overview supplied for Draft 4',
-  },
-  {
     id: 'exhibitions',
     stat: { kind: 'count', value: 6 },
     label: { en: 'Engineering Exhibitions on record', ar: 'معارض هندسية موثّقة' },

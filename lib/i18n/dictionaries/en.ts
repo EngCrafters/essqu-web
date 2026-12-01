@@ -59,7 +59,7 @@ export const en = {
   hero: {
     titleStart: 'Where ideas',
     titleEnd: 'take shape',
-    lead: 'Meet the people, build the projects, and discover the experiences that move your engineering journey forward.',
+    lead: 'Find your people, turn ideas into real projects, and grow through experiences that shape the engineer you’re becoming.',
     exploreEvents: 'Explore Events',
     discoverProjects: 'Discover Projects',
     caption: 'Different disciplines, one society.',
@@ -90,7 +90,7 @@ export const en = {
   },
 
   events: {
-    title: 'Find your next experience.',
+    title: 'Experiences worth showing up for.',
     sampleStrong: 'Sample listings.',
     sampleBody: 'No events have been published on the platform yet; these show how they will appear.',
     alsoComingUp: 'Also coming up',
@@ -114,7 +114,7 @@ export const en = {
   },
 
   projects: {
-    title: 'Built by our community.',
+    title: 'Ideas our members turned into reality.',
     lead: 'Projects and publications, kept with their discipline, year and team so each generation can build on the last instead of starting over.',
     noteStrong: 'Award-winning work.',
     noteBody: 'Projects recognised in the society’s exhibitions and beyond. Full project pages are coming soon.',
@@ -138,8 +138,8 @@ export const en = {
   },
 
   activities: {
-    title: 'Engineering Society Activities',
-    lead: 'Explore the programmes, gatherings, and experiences that bring our community together.',
+    title: 'Moments that bring us together.',
+    lead: 'The society’s programmes, gatherings and evenings, where students learn, compete and celebrate together.',
     figuresStrong: 'Programme figures to come.',
     figuresBody: 'They’ll appear with each programme once the society confirms them.',
     photosStrong: 'Photographs and figures to come.',
@@ -157,7 +157,7 @@ export const en = {
   },
 
   leadership: {
-    title: 'Meet the Society’s Leadership',
+    title: 'Meet the people leading the society.',
     rosterStrong: 'Roster to be announced.',
     rosterBody: 'Names, portraits and the current term will appear here once the society confirms them.',
     viewStructure: 'View the Full Society Structure',
@@ -181,32 +181,32 @@ export const en = {
 
   join: {
     title: 'Make your next idea a shared one',
-    body: 'Membership starts with one permanent profile: your events, certificates and projects in one place, carried forward every year. Member registration is part of the platform’s first release.',
+    body: 'Join a community that grows with you. One lasting profile keeps your events, certificates and projects together, from your first year to graduation and beyond.',
     join: 'Join the Society',
     exploreEvents: 'Explore Events',
   },
 
   footer: {
-    tagline: 'Discover events, share projects, preserve achievements.',
+    tagline: 'Where engineering students learn, build and belong.',
     studentSocietyAt: 'A student society at',
     squAlt: 'Sultan Qaboos University',
     follow: 'Follow the Society',
     linkToCome: 'Link to come',
     navLabel: 'Footer',
     copyright: (year: number, name: string, affiliation: string) => `© ${year} ${name}, ${affiliation}.`,
-    previewSite: 'Preview site. Platform features arrive in phases.',
+    previewSite: 'The website keeps growing, with new features on the way.',
     groups: { society: 'Society', explore: 'Explore', community: 'Community' },
   },
 
   about: {
     title: 'About the society',
-    lead: 'A student-run organisation at the College of Engineering, and the umbrella for the college’s seven engineering societies.',
+    lead: 'An engineering community founded by engineers who believe in the power of knowledge and collaboration. We bring different disciplines together to create, achieve, and pursue opportunities beyond the boundaries of our fields.',
   },
 
   archive: {
     eyebrow: 'Engineering Society Activities',
     title: 'Previous Activities',
-    lead: 'A record of past editions of the society’s programmes, by programme and year.',
+    lead: 'The society’s story, edition by edition, sorted by programme and year.',
     regionLabel: 'Archive of previous activities',
     emptyTitle: 'No previous activities have been archived yet.',
     emptyBody:

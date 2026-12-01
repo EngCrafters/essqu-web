@@ -26,8 +26,10 @@ const STRUCTURE_CHANGED = ['HIERARCHY_MISMATCH', 'TEAM_INACTIVE', 'COMMITTEE_ARC
  * member requests Chief or Assistant Chief of a committee itself, or of one of its teams when the
  * committee has active teams. Appointments and requests show the reviewers' decisions with the
  * reason they gave. An approved position gives dashboard access only through the permissions
- * assigned to its committee or team (Core ADR 0027); the card shows which positions do. When the
- * administrators close requests, the card says so and keeps showing positions and requests.
+ * assigned to its committee or team (Core ADR 0027); a member who holds any dashboard permission
+ * gets a button to open the dashboard, and nobody else sees anything about it (Core still checks
+ * every permission there). When the administrators close requests, the card says so and keeps
+ * showing positions and requests.
  */
 export function LeadershipCard({ authSettings, coreBase }: { authSettings: MemberAuthSettings; coreBase: string }) {
   const { locale, intl } = useI18n()
@@ -179,9 +181,13 @@ function LeadershipDetails({
 
   return (
     <>
-      <p className={m.note}>
-        {c.dashboard}: {roles.dashboardAccess ? c.dashboardYes : c.dashboardNo}. {c.dashboardNote}
-      </p>
+      {roles.dashboardAccess ? (
+        <div className={m.actions}>
+          <a href={new URL('/admin', coreBase).href} className="btn btn--secondary btn--compact">
+            {c.dashboard}
+          </a>
+        </div>
+      ) : null}
 
       {empty ? (
         <p>{c.empty}</p>
@@ -195,9 +201,7 @@ function LeadershipDetails({
               {active.map((a) => (
                 <li key={a.id} className={m.roleRow}>
                   <RolePathText path={a} />
-                  <span className={m.note}>
-                    {c.since(day(a.appointedAt, intl))} · {a.grantsAccess ? c.grantsAccess : c.noAccess}
-                  </span>
+                  <span className={m.note}>{c.since(day(a.appointedAt, intl))}</span>
                 </li>
               ))}
             </ul>
@@ -390,7 +394,7 @@ function LeadershipDetails({
                 {touched && problems.position ? <p className={m.problem}>{c.errors.position}</p> : null}
               </fieldset>
               <p className={m.note}>
-                {c.note} {c.oneEach} {c.limit(roles.limits.requestsPer30Days)}
+                {c.oneEach} {c.limit(roles.limits.requestsPer30Days)}
               </p>
             </>
           )}

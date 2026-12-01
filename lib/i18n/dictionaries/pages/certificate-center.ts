@@ -72,8 +72,8 @@ export const certificateCenterEn = {
 export type CertificateCenterCopy = typeof certificateCenterEn
 
 export const certificateCenterAr: CertificateCenterCopy = {
-  metaTitle: 'الشهادات · الجمعية الهندسية',
-  metaDescription: 'شهاداتك من الجمعية الهندسية، وطريقة يتحقق بها أي شخص من الشهادة.',
+  metaTitle: 'الشهادات · الجماعة الهندسية',
+  metaDescription: 'شهاداتك من الجماعة الهندسية، وطريقة يتحقق بها أي شخص من الشهادة.',
   eyebrow: 'الشهادات',
   title: 'مركز الشهادات.',
   lead: 'كل شهادة تصدرها لك الجمعية في مكان واحد، ولكل منها رقم يمكن لأي شخص التحقق منه.',
@@ -81,7 +81,7 @@ export const certificateCenterAr: CertificateCenterCopy = {
   signInTitle: 'سجّل الدخول لعرض شهاداتك',
   signInBody: 'تظهر هنا الشهادات الصادرة لحساب عضويتك، جاهزة للتنزيل.',
   signIn: 'تسجيل الدخول',
-  applicantBody: 'ستظهر شهاداتك هنا بعد تفعيل عضويتك.',
+  applicantBody: 'ستظهر شهاداتك هنا فور بدء عضويتك.',
   emptyTitle: 'لا توجد شهادات بعد',
   emptyBody: 'ستظهر هنا شهادات الفعاليات التي تحضرها والمشاريع التي تشارك فيها.',
   errorTitle: 'تعذر تحميل شهاداتك',
@@ -130,7 +130,7 @@ export const certificateCenterAr: CertificateCenterCopy = {
   openReplacement: 'فتح الشهادة البديلة',
   checkAnother: 'التحقق من شهادة أخرى',
   downloadTitle: 'شهادتك',
-  downloadLead: 'أصدرت لك الجمعية الهندسية شهادة. يمكنك تنزيلها أدناه.',
+  downloadLead: 'أصدرت لك الجماعة الهندسية شهادة. يمكنك تنزيلها أدناه.',
   downloadExpires: (d: string) => `يعمل هذا الرابط حتى ${d}.`,
   downloadInvalid: 'هذا الرابط غير صالح. استخدم الرابط الوارد في بريدك كما هو.',
   downloadExpired: 'انتهت صلاحية هذا الرابط. اطلب من المنظمين إرسال الشهادة مجددًا.',

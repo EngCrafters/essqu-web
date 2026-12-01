@@ -121,9 +121,11 @@ sequenceDiagram
   immediate account), and members change it later from their profile.
 - **Truthful messages.** The page note
   ([`RegistrationNote.tsx`](../../components/pages/register/RegistrationNote.tsx)) describes the
-  settings in force, read fresh (`getFreshMembershipOptions`, `no-store`), as two separate facts:
-  whether membership starts at once or after review, and whether the sign-in account is active at
-  once or after confirming the email. It steps aside once an application is sent (or a returning
+  settings in force, read fresh (`getFreshMembershipOptions`, `no-store`), but only the step the
+  member takes themselves: confirming the email (email-confirmation accounts) or setting a password
+  from the invitation (no website sign-in, reviewed applications). With an immediate account there
+  is no note; the page does not explain approval or activation. It steps aside once an application
+  is sent (or a returning
   visitor's status is shown), and the result screen then states the membership, the account
   (including when immediate activation fell back to email confirmation) and the committee
   separately. A stale cached copy of the settings once made the note and the result disagree.
@@ -266,7 +268,8 @@ and Try again) and empty state:
 - [`SquVerificationCard.tsx`](../../components/pages/profile/SquVerificationCard.tsx)
   (`#squ-verification`) loads `GET /me/verification`;
 - [`LeadershipCard.tsx`](../../components/pages/profile/LeadershipCard.tsx) (`#leadership`) loads
-  `GET /me/leadership` and shows dashboard access as a separate, read-only fact.
+  `GET /me/leadership`; when Core reports `dashboardAccess`, it shows an "Open the dashboard"
+  button to Core's `/admin`, and otherwise nothing about the dashboard.
 
 | Action                        | Request                                                                                                                           | Rules (website check; Core checks again)                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -276,8 +279,9 @@ and Try again) and empty state:
 `toSquState`, `toOwnLeadership` and `toLeadershipOptions` drop anything malformed. The cards never receive a
 reviewer note, a reviewer's identity, a document key or the full student number. Decisions
 appear on the next visit; no email is sent. A Chief or Assistant Chief appointment gives
-dashboard access only through the permissions assigned to its committee or team (Core ADR 0027);
-the leadership card shows which positions do.
+dashboard access only through the permissions assigned to its committee or team (Core ADR 0027).
+The profile does not explain permissions: the button appears only for a member who holds one, and
+the dashboard checks every permission again.
 
 **Email announcements** (Core ADR 0028). The profile's Account settings include an "Email
 announcements" switch (`EmailPreferences.tsx`): `GET /me/email-preferences` loads the choice and
