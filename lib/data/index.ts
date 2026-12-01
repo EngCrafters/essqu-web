@@ -7,7 +7,7 @@ import { EVENT_CATALOGUE, type EventView, type PlatformEvent } from '@/content/p
 import { GRADUATES, type Graduate } from '@/content/platform/graduates'
 import { DEMO_MEMBER_ID, MEMBERS, type AttendanceStatus, type Member } from '@/content/platform/members'
 import { PROJECT_CATALOGUE, type Project } from '@/content/platform/projects'
-import { YEARLY_RECORD, type YearRecord } from '@/content/platform/record'
+import type { YearRecord } from '@/content/platform/record'
 import { toEventView, toHomeEvent } from '@/lib/core-api/adapter'
 import { getCoreConfig } from '@/lib/core-api/config.server'
 import { getCoreEvent, getRegistrationBaseUrl, listCoreEvents } from '@/lib/core-api/events.server'
@@ -382,7 +382,4 @@ export async function getArchive(): Promise<ArchiveEntry[]> {
 
 export type { YearRecord }
 
-/** Activities and projects per year, oldest first. `sample` stays true until real records exist. */
-export async function getYearlyRecord(): Promise<{ sample: boolean; years: YearRecord[] }> {
-  return { sample: YEARLY_RECORD.sample, years: [...YEARLY_RECORD.years].sort((a, b) => a.year - b.year) }
-}
+// The yearly record now comes from Core (lib/core-api/statistics.ts, Core ADR 0039).

@@ -70,6 +70,13 @@ export const ar: Dictionary = {
     yearRange: (from: number, to: number) => `من ${from} إلى ${to}`,
     seeNote: (n: number) => `(انظر الملاحظة ${n})`,
     note: (n: number) => `ملاحظة ${n}:`,
+    labels: {
+      members: 'أعضاء الجماعة',
+      visitors: 'زوّار الموقع',
+      projects: 'مشاريع الجماعة',
+      events: 'فعاليات الجماعة',
+      leaders: 'أعضاء القيادة',
+    },
   },
 
   overview: {
@@ -178,6 +185,8 @@ export const ar: Dictionary = {
     seniorLeadership: 'الإدارة العليا',
     vicePresidents: 'نواب الرئيس',
     nameToBeAnnounced: 'سيُعلن الاسم لاحقًا',
+    noneStrong: 'لم يُعيَّن قادة بعد.',
+    noneBody: 'يظهر قادة الهيئة الإدارية هنا فور تعيينهم.',
   },
 
   structure: {

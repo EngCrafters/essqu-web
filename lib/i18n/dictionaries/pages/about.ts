@@ -34,6 +34,10 @@ export const aboutEn = {
   recordLabel: (year: number, activities: number, projects: number) =>
     `${year}: ${pluralEn(activities, 'activity', 'activities')}, ${pluralEn(projects, 'project', 'projects')}`,
   recordYear: 'Year',
+  // Core ADR 0039: a year whose figure is unknown or not shown.
+  recordUnknown: 'Unknown',
+  recordNotShown: 'Not shown',
+  recordText: (year: number, activities: string, projects: string) => `${year}: activities ${activities}, projects ${projects}`,
   recordHint: 'Point at a year, or drag across the chart, to read it.',
   recordTable: 'Activities and projects by year',
   sampleFigures: 'Sample figures',
@@ -103,6 +107,9 @@ export const aboutAr: AboutCopy = {
       other: (c) => `${c} مشروع`,
     })}`,
   recordYear: 'السنة',
+  recordUnknown: 'غير معروف',
+  recordNotShown: 'غير معروض',
+  recordText: (year: number, activities: string, projects: string) => `${year}: الأنشطة ${activities}، المشاريع ${projects}`,
   recordHint: 'أشر إلى عام، أو اسحب عبر المخطط، لقراءته.',
   recordTable: 'الأنشطة والمشاريع حسب السنة',
   sampleFigures: 'أرقام توضيحية',

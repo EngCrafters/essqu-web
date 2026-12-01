@@ -355,6 +355,30 @@ minute.
    `/leadership/{id}`, their current positions; anyone not leading now is not found there.
 4. **Failure.** If Core is unavailable or its answer has any unexpected field, the page says the
    tree is unavailable instead of showing a partial or private one.
+5. **Home and About** (Core ADR 0039). Both pages' leadership sections show the Board
+   Administration's appointed leaders from the same answer
+   ([`board.ts`](../../components/pages/leadership/board.ts)): the highest-ranked leader of the
+   committee itself above, every other Board and Board-team leader below, titled with their position
+   (and team), the row as wide as there are leaders. With nobody appointed, or Core unavailable,
+   the sections say no leaders are appointed yet and name nobody.
+
+## Public statistics (Core ADR 0039)
+
+The home page's figures, the About page's figures and its annual record come from
+`GET /statistics` ([`statistics.server.ts`](../../lib/core-api/statistics.server.ts)), read on every
+visit and shared by Core for 30 seconds: a publish in the dashboard's Statistics Management shows
+within about a minute, with no redeployment.
+
+- **Figures.** [`StatsStrip`](../../components/sections/StatsStrip.tsx) renders each page's figures
+  in Core's order, with the dashboard's label when it set one, else the website's wording, and its
+  count-up. Hidden figures are not in the answer, so no card or gap is left; with none, or Core
+  unavailable, the strip is not rendered.
+- **Annual record.** [`RecordChart`](../../components/pages/about/RecordChart.tsx) shows each year
+  from the foundation; an unknown figure is a dashed marker that reads "Unknown", never zero, and a
+  figure hidden for a year has no column. With the chart off or Core unavailable it is not shown.
+- **Visits.** [`VisitBeacon`](../../components/analytics/VisitBeacon.tsx) reports a visit once a
+  day per browser (`POST /visits`, no body; remembered in `localStorage`). Automated browsers
+  send nothing; a failed report is dropped.
 
 ## Certificates
 

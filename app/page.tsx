@@ -11,15 +11,21 @@ import { Leadership } from '@/components/sections/Leadership'
 import { Overview } from '@/components/sections/Overview'
 import { Projects } from '@/components/sections/Projects'
 import { StatsStrip } from '@/components/sections/StatsStrip'
-import { SOCIETY_STATS } from '@/content/stats'
+import { statsFor } from '@/lib/core-api/statistics'
+import { getPublicStatistics } from '@/lib/core-api/statistics.server'
+import { getI18n } from '@/lib/i18n/server'
 
-export default function HomePage() {
+export default async function HomePage() {
+  const { t } = await getI18n()
+  // Core ADR 0039: the published figures; none (section off, or Core unavailable) leaves no strip.
+  const statistics = await getPublicStatistics()
+  const stats = statistics ? statsFor(statistics.pages.home, t.stats.labels) : []
   return (
     <>
       <SiteHeader />
       <main id="main" tabIndex={-1}>
         <Hero />
-        <StatsStrip stats={SOCIETY_STATS} />
+        {stats.length > 0 && <StatsStrip stats={stats} />}
         <Overview />
         <Events />
         <Activities />

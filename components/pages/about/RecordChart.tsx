@@ -16,13 +16,19 @@ const KINDS = ['activities', 'projects'] as const
 const TICK_EVERY = 5
 const GRID_STEP = 10
 
+/** A year's figure for reading: the number, "Unknown" (never zero), or "Not shown". */
+type Value = YearRecord['activities']
+const isCount = (v: Value): v is number => typeof v === 'number'
+
 /**
  * The record as one time axis, from the founding year to today: a pair of columns per year
  * (activities, projects) on a shared scale. The readout above names the selected year; pointing,
  * dragging or the arrow keys move the selection. A table carries the same figures for screen
- * readers. Columns rise along the axis the first time the chart comes into view.
+ * readers. Columns rise along the axis the first time the chart comes into view. The figures are
+ * Core's (ADR 0039): an unknown year shows a dashed marker and reads "Unknown", never zero; a
+ * figure the dashboard hides has no column.
  */
-export function RecordChart({ years, sample }: { years: YearRecord[]; sample: boolean }) {
+export function RecordChart({ years }: { years: YearRecord[] }) {
   const { t, dir } = useI18n()
   const c = t.platform.aboutPage
   const root = useRef<HTMLElement>(null)
@@ -32,10 +38,12 @@ export function RecordChart({ years, sample }: { years: YearRecord[]; sample: bo
   const [index, setIndex] = useState(last)
   const selected = years[Math.min(index, last)]!
 
-  const peak = Math.max(...years.map((y) => Math.max(y.activities, y.projects)))
+  const peak = Math.max(0, ...years.flatMap((y) => [y.activities, y.projects].filter(isCount)))
   const max = Math.max(GRID_STEP, Math.ceil(peak / GRID_STEP) * GRID_STEP)
   const grid = Array.from({ length: max / GRID_STEP }, (_, i) => (i + 1) * GRID_STEP)
-  const describe = (y: YearRecord) => `${c.recordLabel(y.year, y.activities, y.projects)}${y.toDate ? ` (${c.toDate})` : ''}`
+  const read = (v: Value) => (isCount(v) ? String(v) : v === 'unknown' ? c.recordUnknown : c.recordNotShown)
+  const describe = (y: YearRecord) =>
+    `${isCount(y.activities) && isCount(y.projects) ? c.recordLabel(y.year, y.activities, y.projects) : c.recordText(y.year, read(y.activities), read(y.projects))}${y.toDate ? ` (${c.toDate})` : ''}`
   const select = (i: number) => setIndex(Math.min(last, Math.max(0, i)))
 
   const pick = (clientX: number) => {
@@ -94,12 +102,13 @@ export function RecordChart({ years, sample }: { years: YearRecord[]; sample: bo
           {KINDS.map((k) => (
             <span key={k} className={styles.readItem} data-kind={k}>
               <span className={styles.readName}>{c[k]}</span>
-              <span className={styles.readValue}>{selected[k]}</span>
+              <span className={styles.readValue} data-unknown={selected[k] === 'unknown' || undefined}>
+                {isCount(selected[k]) ? selected[k] : selected[k] === 'unknown' ? c.recordUnknown : '—'}
+              </span>
             </span>
           ))}
         </p>
         <div className={styles.recordAside}>
-          {sample && <span className="chip chip--sample">{c.sampleFigures}</span>}
           <span className={styles.recordHint}>{c.recordHint}</span>
         </div>
       </div>
@@ -130,9 +139,20 @@ export function RecordChart({ years, sample }: { years: YearRecord[]; sample: bo
         <ol className={styles.cols} aria-hidden="true">
           {years.map((y, i) => (
             <li key={y.year} className={styles.col} data-selected={i === index || undefined} data-current={y.toDate || undefined}>
-              {KINDS.map((k) => (
-                <span key={k} className={styles.colBar} data-kind={k} data-bar="" style={{ '--h': y[k] / max } as CSSProperties} />
-              ))}
+              {KINDS.map((k) => {
+                const v = y[k]
+                return (
+                  <span
+                    key={k}
+                    className={styles.colBar}
+                    data-kind={k}
+                    data-bar=""
+                    data-unknown={v === 'unknown' || undefined}
+                    data-absent={v === null || undefined}
+                    style={{ '--h': isCount(v) ? v / max : 0 } as CSSProperties}
+                  />
+                )
+              })}
               {(y.year % TICK_EVERY === 0 || y.founded) && (
                 <>
                   <span className={styles.colTick} />
@@ -146,8 +166,6 @@ export function RecordChart({ years, sample }: { years: YearRecord[]; sample: bo
           ))}
         </ol>
       </div>
-
-      {sample && <figcaption className={styles.recordsNote}>{c.sampleNote}</figcaption>}
 
       <table className="visually-hidden">
         <caption>{c.recordTable}</caption>
@@ -165,8 +183,8 @@ export function RecordChart({ years, sample }: { years: YearRecord[]; sample: bo
                 {y.year}
                 {y.toDate ? ` (${c.toDate})` : ''}
               </th>
-              <td>{y.activities}</td>
-              <td>{y.projects}</td>
+              <td>{read(y.activities)}</td>
+              <td>{read(y.projects)}</td>
             </tr>
           ))}
         </tbody>
