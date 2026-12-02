@@ -10,7 +10,7 @@ export const en = {
   meta: {
     title: 'Engineering Society — Sultan Qaboos University',
     description:
-      'The Engineering Society at Sultan Qaboos University — discover events, share projects, preserve achievements and connect across engineering disciplines.',
+      'The Engineering Society at Sultan Qaboos University. Events, projects and achievements that bring engineers from every discipline together.',
     aboutTitle: 'About — Engineering Society',
     aboutDescription:
       'About the Engineering Society at Sultan Qaboos University: who we are, and how the society is organised.',
@@ -94,7 +94,7 @@ export const en = {
     sampleStrong: 'Sample listings.',
     sampleBody: 'No events have been published on the platform yet; these show how they will appear.',
     alsoComingUp: 'Also coming up',
-    empty: 'No events are scheduled right now. New workshops and talks will appear here as committees publish them.',
+    empty: 'No events are scheduled right now. Check back soon for new workshops and talks.',
     dateTime: 'Date and time',
     location: 'Location',
     featured: 'Featured',
@@ -115,7 +115,7 @@ export const en = {
 
   projects: {
     title: 'Ideas our members turned into reality.',
-    lead: 'Projects and publications, kept with their discipline, year and team so each generation can build on the last instead of starting over.',
+    lead: 'Yesterday’s achievements inspire tomorrow’s innovations. Explore the work of our members and discover ideas that inspire the next generation.',
     noteStrong: 'Award-winning work.',
     noteBody: 'Projects recognised in the society’s exhibitions and beyond. Full project pages are coming soon.',
     filterLabel: 'Filter projects by discipline',
@@ -139,7 +139,7 @@ export const en = {
 
   activities: {
     title: 'Moments that bring us together.',
-    lead: 'The society’s programmes, gatherings and evenings, where students learn, compete and celebrate together.',
+    lead: 'Programmes, gatherings and evenings where students learn, compete and celebrate together.',
     figuresStrong: 'Programme figures to come.',
     figuresBody: 'They’ll appear with each programme once the society confirms them.',
     photosStrong: 'Photographs and figures to come.',
@@ -166,7 +166,7 @@ export const en = {
     nameToBeAnnounced: 'Name to be announced',
     // Core ADR 0039: from the appointment system; nobody is named before an appointment.
     noneStrong: 'No leaders appointed yet.',
-    noneBody: 'The Board Administration’s leaders appear here as soon as they are appointed.',
+    noneBody: 'The Society’s leaders will appear here soon.',
   },
 
   structure: {
@@ -181,7 +181,7 @@ export const en = {
 
   join: {
     title: 'Make your next idea a shared one',
-    body: 'Join a community that grows with you. One lasting profile keeps your events, certificates and projects together, from your first year to graduation and beyond.',
+    body: 'Every event you attend and every project you share stays on your profile, from your first year to graduation and beyond.',
     join: 'Join the Society',
     exploreEvents: 'Explore Events',
   },
@@ -194,7 +194,7 @@ export const en = {
     linkToCome: 'Link to come',
     navLabel: 'Footer',
     copyright: (year: number, name: string, affiliation: string) => `© ${year} ${name}, ${affiliation}.`,
-    previewSite: 'The website keeps growing, with new features on the way.',
+    previewSite: 'This website keeps growing. More is on the way.',
     groups: { society: 'Society', explore: 'Explore', community: 'Community' },
   },
 

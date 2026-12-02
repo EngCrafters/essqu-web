@@ -574,7 +574,7 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
                 : gate === 'SIGNED_OUT'
                   ? words('Your next idea starts here.', 'هنا تبدأ فكرتك القادمة.')
                   : gate === 'MEMBER_REQUIRED'
-                    ? words('A space for society members', 'مساحة لأعضاء الجمعية')
+                    ? words('A space for society members', 'مساحة لأعضاء الجماعة')
                     : words('Projects are temporarily unavailable', 'المشاريع غير متاحة مؤقتًا'),
             )}
           </h2>
