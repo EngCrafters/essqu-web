@@ -69,7 +69,7 @@ export const platformEn = {
   states: {
     loading: 'Loading',
     errorTitle: 'This didn’t load',
-    errorBody: 'The platform couldn’t be reached just now. Nothing you chose is lost; try again in a moment.',
+    errorBody: 'We couldn’t load this just now. Nothing you chose is lost; try again in a moment.',
     retry: 'Try again',
     emptyTitle: 'Nothing here yet',
     filteredTitle: 'Nothing matches these filters',
@@ -134,7 +134,7 @@ export const platformEn = {
   /** Modules that are not open yet (content/site.ts → COMING_SOON). */
   comingSoon: {
     title: 'Coming Soon',
-    body: 'We’re still building this part of the Engineering Society platform, and it will open soon.',
+    body: 'We’re still building this section. It opens soon.',
     tag: 'Soon',
     status: 'In preparation',
     explore: 'Explore events',

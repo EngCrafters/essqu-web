@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ScrollReveals } from '@/components/motion/ScrollReveals'
 import { LeadershipChart } from '@/components/pages/leadership/LeadershipChart'
-import styles from '@/components/pages/leadership/Leadership.module.css'
 import { ComingSoon } from '@/components/platform/ComingSoon'
 import { CtaBand, PlatformHero } from '@/components/platform/Platform'
 import { IconArrowRight } from '@/components/ui/icons'
@@ -29,12 +28,7 @@ export default async function LeadershipPage() {
 
   return (
     <>
-      <PlatformHero eyebrow={c.eyebrow} title={c.title} lead={<p>{c.lead}</p>} layout="stack" tone="paper">
-        <p className={`preview-note ${styles.note}`}>
-          <span className="status-dot" aria-hidden="true" />
-          <span>{c.updatedNote}</span>
-        </p>
-      </PlatformHero>
+      <PlatformHero eyebrow={c.eyebrow} title={c.title} lead={<p>{c.lead}</p>} layout="stack" tone="paper" />
 
       {tree === null ? (
         <section className="section" aria-live="polite">

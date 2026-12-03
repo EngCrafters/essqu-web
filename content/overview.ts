@@ -18,12 +18,12 @@ export const OVERVIEW: {
   heading: { en: 'A community built around engineering.', ar: 'مجتمعٌ تجمعه الهندسة.' },
   paragraphs: [
     {
-      en: 'The Engineering Society was founded by engineers who believe in the power of knowledge and collaboration, at Sultan Qaboos University’s College of Engineering in the 2000–2001 academic year. Run by students with the College’s support and supervision, it brings together members from every engineering discipline.',
-      ar: 'أسّس الجماعةَ الهندسية مهندسون يؤمنون بقوة المعرفة والعمل المشترك، في كلية الهندسة بجامعة السلطان قابوس خلال العام الأكاديمي 2000/2001. يديرها الطلاب بدعم الكلية وإشرافها، وتجمع أعضاء من مختلف التخصصات الهندسية.',
+      en: 'The Engineering Society is a community founded by engineers who believe in the power of knowledge and collaboration. It began at Sultan Qaboos University’s College of Engineering in the 2000–2001 academic year. Run by students with the College’s support and supervision, it brings together members from every engineering discipline.',
+      ar: 'الجماعة الهندسية مجتمع أسّسه مهندسون يؤمنون بقوة المعرفة والعمل المشترك. انطلقت من كلية الهندسة بجامعة السلطان قابوس في العام الأكاديمي 2000/2001. يديرها الطلاب بدعم الكلية وإشرافها، وتجمع أعضاء من مختلف التخصصات الهندسية.',
     },
     {
-      en: 'Through seminars, conferences, exhibitions and workshops, it gives students room to learn, build 21st-century skills and share what they know, growing academically, socially and professionally. Its wider aim is to promote research, industrial collaboration and innovation in Oman, and to prepare people to contribute to their communities and the world.',
-      ar: 'ومن خلال الندوات والمؤتمرات والمعارض وورش العمل، تمنح الطلاب مساحة للتعلّم واكتساب مهارات القرن الحادي والعشرين وتبادل المعرفة، لينموا أكاديميًا واجتماعيًا ومهنيًا. وتسعى في نطاق أوسع إلى تعزيز البحث العلمي والتعاون مع القطاع الصناعي والابتكار في سلطنة عُمان، وإعداد كفاءات تسهم في خدمة مجتمعاتها والعالم.',
+      en: 'Seminars, conferences, exhibitions and workshops give students room to learn, share what they know and build 21st-century skills. Along the way they grow academically, socially and professionally. The Society also works to promote research, innovation and industrial collaboration in Oman, and to prepare people who serve their communities and the world.',
+      ar: 'في الندوات والمؤتمرات والمعارض وورش العمل يجد الطلاب مساحة ليتعلّموا ويتبادلوا المعرفة ويكتسبوا مهارات القرن الحادي والعشرين. وهكذا ينمون أكاديميًا واجتماعيًا ومهنيًا. وتسعى الجماعة كذلك إلى تعزيز البحث العلمي والابتكار والتعاون مع القطاع الصناعي في سلطنة عُمان، وإلى إعداد كفاءات تخدم مجتمعها والعالم.',
     },
   ],
   points: [
@@ -39,8 +39,8 @@ export const OVERVIEW: {
       id: 'disciplines',
       title: { en: 'Across disciplines', ar: 'عبر التخصصات' },
       body: {
-        en: 'Members from every engineering discipline, creating and achieving together.',
-        ar: 'أعضاء من مختلف التخصصات الهندسية، يُبدعون ويُنجزون معًا.',
+        en: 'Members from every engineering discipline, learning from one another.',
+        ar: 'أعضاء من كل التخصصات الهندسية يتعلّم بعضهم من بعض.',
       },
     },
     {

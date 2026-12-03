@@ -15,8 +15,8 @@ export const registerEn = {
   metaTitle: 'Join the Society · Engineering Society',
   metaDescription: 'Join the Engineering Society: students, graduates, academics, professionals and everyone who shares our passion for engineering.',
   eyebrow: 'Membership',
-  title: 'Your place in the society starts here.',
-  lead: 'Join a community from every engineering discipline: learn through workshops and visits, build projects worth sharing, and help shape the society’s year. Your member card takes shape as you fill in the form.',
+  title: 'Your journey starts here.',
+  lead: 'Join a community that shares your passion for engineering. Discover your potential, develop your skills, and embrace experiences that shape your future.',
   // The page note appears only when the member has a step of their own to take after registering
   // (confirming the email, or setting a password from the invitation), under the settings in force.
   note: {
@@ -200,8 +200,8 @@ export const registerAr: RegisterCopy = {
   metaTitle: 'انضم إلى الجماعة · الجماعة الهندسية',
   metaDescription: 'انضم إلى الجماعة الهندسية: طلابًا وخرّيجين وأكاديميين ومهنيين، وكل من يشاركنا شغف الهندسة.',
   eyebrow: 'العضوية',
-  title: 'مكانك في الجماعة يبدأ من هنا.',
-  lead: 'انضم إلى مجتمع يجمع كل تخصصات الهندسة: تعلّم في الورش والزيارات، وابنِ مشاريع تستحق المشاركة، وأسهم في صناعة عام الجماعة. وبطاقة عضويتك تتشكّل وأنت تملأ النموذج.',
+  title: 'رحلتك تبدأ من هنا.',
+  lead: 'انضم إلى مجتمع يشاركك الشغف بالهندسة. اكتشف قدراتك وطوّر مهاراتك وكن جزءًا من تجارب تصنع مستقبلك.',
   note: {
     confirmEmail: 'بعد التسجيل، أكّد بريدك الإلكتروني عبر الرابط الذي نرسله إليك.',
     invitation: 'حين تبدأ عضويتك، نرسل إليك دعوة بالبريد لتعيين كلمة المرور.',

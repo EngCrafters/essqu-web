@@ -9,7 +9,7 @@ export const activitiesEn = {
   metaDescription: 'Explore past Engineering Society activities, events, programmes, competitions, photos, and records from previous years.',
   eyebrow: 'Engineering Society',
   title: 'Archive',
-  lead: 'Every edition leaves a story behind. Revisit the society’s past programmes, events and competitions, with their photographs and records, year by year.',
+  lead: 'The Society’s memory, year after year. Revisit past programmes, events and competitions in photographs and records.',
   cabinetLabel: 'The archive cabinet: one drawer per activity',
   editions: (n: number) => pluralEn(n, 'edition', 'editions'),
   searchPlaceholder: 'Search titles and summaries',
@@ -28,7 +28,7 @@ export const activitiesEn = {
   inActivity: 'Activity',
   moreIn: (name: string) => `More from ${name}`,
   emptyTitle: 'No editions archived yet',
-  emptyBody: 'As the society documents past editions, each will be filed here by activity and year, with photographs where available.',
+  emptyBody: 'Each edition the society documents will appear here by activity and year.',
   emptyActivity: 'No editions of this activity have been archived yet.',
 }
 
@@ -39,7 +39,7 @@ export const activitiesAr: ActivitiesCopy = {
   metaDescription: 'استكشف أرشيف الجماعة الهندسية من الفعاليات والبرامج والمسابقات والصور والسجلات من الأعوام السابقة.',
   eyebrow: 'الجماعة الهندسية',
   title: 'الأرشيف',
-  lead: 'لكل نسخة حكاية تبقى. عُد إلى برامج الجماعة وفعالياتها ومسابقاتها السابقة، بصورها وسجلاتها، عامًا بعد عام.',
+  lead: 'ذاكرة الجماعة عامًا بعد عام. عُد إلى برامجها وفعالياتها ومسابقاتها السابقة بالصور والسجلات.',
   cabinetLabel: 'خزانة الأرشيف: درج لكل نشاط',
   editions: (n: number) => arCount(n, 'نسخة واحدة', 'نسختان', 'نسخ', 'نسخة'),
   searchPlaceholder: 'ابحث في العناوين والملخصات',
@@ -58,7 +58,7 @@ export const activitiesAr: ActivitiesCopy = {
   inActivity: 'النشاط',
   moreIn: (name: string) => `المزيد من ${name}`,
   emptyTitle: 'لم تُؤرشف أي نسخة بعد',
-  emptyBody: 'مع توثيق الجماعة لنسخها السابقة، ستُحفظ كل نسخة هنا حسب النشاط والسنة، مع الصور حين تتوفر.',
+  emptyBody: 'ستجد هنا كل نسخة توثّقها الجماعة، مرتبة حسب النشاط والسنة.',
   emptyActivity: 'لم تُؤرشف أي نسخة من هذا النشاط بعد.',
 }
 //One line representing a year for the group.

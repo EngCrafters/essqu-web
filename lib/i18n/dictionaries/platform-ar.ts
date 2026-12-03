@@ -83,7 +83,7 @@ export const platformAr: PlatformDictionary = {
   states: {
     loading: 'جارٍ التحميل',
     errorTitle: 'تعذّر التحميل',
-    errorBody: 'تعذّر الوصول إلى المنصة الآن. لم يضع شيء مما اخترته، حاول مجددًا بعد قليل.',
+    errorBody: 'تعذّر تحميل هذا الآن. لم يضع شيء مما اخترته، فحاول مجددًا بعد قليل.',
     retry: 'حاول مجددًا',
     emptyTitle: 'لا يوجد شيء هنا بعد',
     filteredTitle: 'لا توجد نتائج تطابق هذه التصفية',
@@ -161,7 +161,7 @@ export const platformAr: PlatformDictionary = {
 
   comingSoon: {
     title: 'قريبًا',
-    body: 'ما زلنا نبني هذا الجزء من منصة الجماعة الهندسية، وسيُفتح قريبًا.',
+    body: 'ما زلنا نبني هذا القسم، وسيُفتح قريبًا.',
     tag: 'قريبًا',
     status: 'قيد الإعداد',
     explore: 'استكشف الفعاليات',

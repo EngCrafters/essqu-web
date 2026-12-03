@@ -20,13 +20,13 @@ export const aboutEn = {
 
   activitiesEyebrow: 'What it runs',
   activitiesTitle: 'Six activities that shape the society’s year.',
-  activitiesLead: 'Each one keeps the story of its past editions in its own archive.',
+  activitiesLead: 'Each has its own archive of past editions.',
   descriptionToCome: 'Description to come from the society.',
   openArchive: (name: string) => `Open the ${name} archive`,
   viewArchive: 'View archive',
 
   milestonesEyebrow: 'The record',
-  milestonesTitle: 'Our story, year by year.',
+  milestonesTitle: 'Two decades and counting.',
   recordLead: 'The society’s activities and projects each year, from its founding to today.',
   activities: 'Activities',
   projects: 'Projects',
@@ -56,7 +56,7 @@ export const aboutEn = {
   structureLink: 'See the full structure',
 
   closingTitle: 'There’s a place for you here.',
-  closingBody: 'Membership opens the society’s workshops, visits, competitions and exhibitions to you, and keeps everything you take part in on one profile.',
+  closingBody: 'Membership opens the door to workshops, visits, competitions and exhibitions.',
   closingJoin: 'Join the Society',
   closingEvents: 'Upcoming events',
 }
@@ -79,13 +79,13 @@ export const aboutAr: AboutCopy = {
 
   activitiesEyebrow: 'ما تنظّمه',
   activitiesTitle: 'ستة أنشطة ترسم عام الجماعة.',
-  activitiesLead: 'لكل نشاط أرشيف يحفظ حكاية نسخه السابقة.',
+  activitiesLead: 'لكل نشاط أرشيف يضم نسخه السابقة.',
   descriptionToCome: 'ستضيف الجماعة الوصف قريبًا.',
   openArchive: (name: string) => `افتح أرشيف ${name}`,
   viewArchive: 'عرض الأرشيف',
 
   milestonesEyebrow: 'السجل',
-  milestonesTitle: 'حكايتنا عامًا بعد عام.',
+  milestonesTitle: 'أكثر من عقدين من العطاء.',
   recordLead: 'أنشطة الجماعة ومشاريعها في كل عام، منذ تأسيسها حتى اليوم.',
   activities: 'الأنشطة',
   projects: 'المشاريع',
@@ -127,17 +127,17 @@ export const aboutAr: AboutCopy = {
   structureLink: 'اعرض الهيكل كاملًا',
 
   closingTitle: 'لك مكانٌ بيننا.',
-  closingBody: 'تفتح لك العضوية أبواب ورش الجماعة وزياراتها ومسابقاتها ومعارضها، وتحفظ كل ما تشارك فيه في ملف واحد.',
+  closingBody: 'العضوية تفتح لك أبواب الورش والزيارات والمسابقات والمعارض.',
   closingJoin: 'انضم إلى الجماعة',
   closingEvents: 'الفعاليات القادمة',
 }
 
 export const leadershipEn = {
   metaTitle: 'Leadership · Engineering Society',
-  metaDescription: 'The Engineering Society’s leadership: its senior leaders, and the Chief and Assistant Chief of every committee and team.',
+  metaDescription: 'Meet the people whose ideas, dedication and leadership help shape the Engineering Society’s future.',
   eyebrow: 'Leadership',
-  title: 'The people who lead the society.',
-  lead: 'The society’s leaders as they are appointed in its committees and teams. The tree follows every appointment, change and revocation.',
+  title: 'Leadership that makes a difference.',
+  lead: 'Meet the people whose ideas, dedication, and leadership help shape the Society’s future.',
   treeLabel: 'The society’s leadership tree',
   seniorLeadership: 'Senior leadership',
   committeesTitle: 'Committees and teams',
@@ -151,7 +151,6 @@ export const leadershipEn = {
   unavailableBody: 'Please try again in a moment.',
   emptyTitle: 'No appointments yet.',
   emptyBody: 'Leaders appear here as soon as the society appoints them.',
-  updatedNote: 'Shown from the society’s current appointments; changes appear within about a minute.',
   /** Committee names by Core slug; English uses Core's own names. */
   committeeNames: {} as Record<string, string>,
   profileEyebrow: 'Society leadership',
@@ -161,7 +160,7 @@ export const leadershipEn = {
   profileMetaTitle: (name: string) => `${name} · Leadership · Engineering Society`,
   profileMetaDescription: (name: string) => `${name} in the Engineering Society’s leadership.`,
   closingTitle: 'Want to serve on a committee?',
-  closingBody: 'Members join committees and teams straight from their profile. Join the society and find where you fit.',
+  closingBody: 'Members join committees and teams straight from their profile. Join the society and choose yours.',
   closingJoin: 'Join the Society',
   closingAbout: 'About the society',
 }
@@ -170,10 +169,10 @@ export type LeadershipCopy = typeof leadershipEn
 
 export const leadershipAr: LeadershipCopy = {
   metaTitle: 'القيادة · الجماعة الهندسية',
-  metaDescription: 'قيادة الجماعة الهندسية: إدارتها العليا، ورئيس كل لجنة وفريق ومساعده.',
+  metaDescription: 'تعرّف على قادة الجماعة الهندسية الذين يسهمون في صناعة مستقبلها.',
   eyebrow: 'القيادة',
-  title: 'مَن يقودون الجماعة.',
-  lead: 'قادة الجماعة كما يُعيَّنون في لجانها وفرقها. تتبع الشجرة كل تعيين وتغيير وإلغاء.',
+  title: 'قيادات تصنع الأثر.',
+  lead: 'تعرّف على قادة الجماعة الذين يسهمون بأفكارهم وجهودهم في تحقيق طموحاتها وصناعة مستقبلها.',
   treeLabel: 'شجرة قيادة الجماعة',
   seniorLeadership: 'الإدارة العليا',
   committeesTitle: 'اللجان والفرق',
@@ -195,12 +194,11 @@ export const leadershipAr: LeadershipCopy = {
   unavailableBody: 'حاول مجددًا بعد قليل.',
   emptyTitle: 'لا توجد تعيينات بعد.',
   emptyBody: 'يظهر القادة هنا فور تعيينهم.',
-  updatedNote: 'تُعرض من تعيينات الجماعة الحالية، وتظهر التغييرات خلال دقيقة تقريبًا.',
   committeeNames: {
     'board-administration': 'الهيئة الإدارية',
     'support-logistics': 'لجنة الدعم والخدمات اللوجستية',
     relations: 'لجنة العلاقات',
-    'society-affairs': 'لجنة شؤون الجمعية',
+    'society-affairs': 'لجنة شؤون الجماعة',
     finance: 'اللجنة المالية',
     forum: 'لجنة المنتدى',
     evening: 'اللجنة المسائية',
@@ -213,7 +211,7 @@ export const leadershipAr: LeadershipCopy = {
   profileMetaTitle: (name: string) => `${name} · القيادة · الجماعة الهندسية`,
   profileMetaDescription: (name: string) => `${name} في قيادة الجماعة الهندسية.`,
   closingTitle: 'هل تودّ الانضمام إلى لجنة؟',
-  closingBody: 'ينضم الأعضاء إلى اللجان والفرق مباشرةً من ملفهم الشخصي. انضم إلى الجماعة، وابحث عن مكانك فيها.',
+  closingBody: 'ينضم الأعضاء إلى اللجان والفرق مباشرةً من ملفاتهم. انضم إلى الجماعة واختر لجنتك.',
   closingJoin: 'انضم إلى الجماعة',
   closingAbout: 'عن الجماعة',
 }
