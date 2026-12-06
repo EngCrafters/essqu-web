@@ -1,0 +1,597 @@
+/* /projects — the hero: the featured project seen through the five dimensions of engineering. */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  /* Clip, not hidden: the stage stays sticky on large screens. */
+  overflow: clip;
+  padding-top: calc(var(--nav-offset) + var(--nav-height) + clamp(var(--space-7), 5vw, var(--space-9)));
+  padding-bottom: clamp(var(--space-8), 6vw, var(--space-10));
+  background:
+    radial-gradient(60% 55% at 72% 40%, rgb(84 136 255 / 0.22), transparent 70%),
+    radial-gradient(40% 40% at 10% 92%, rgb(226 189 74 / 0.06), transparent 70%),
+    linear-gradient(170deg, #0f2550, var(--section-dark) 70%);
+  color: var(--on-dark);
+  scroll-margin-top: 0;
+}
+
+/* A drafting grid that drifts slowly, and soft beams of light from above. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: radial-gradient(80% 75% at 64% 42%, #000 30%, transparent 88%);
+}
+
+.backdrop::before {
+  content: '';
+  position: absolute;
+  inset: -64px;
+  background:
+    linear-gradient(var(--atmo-grid) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, var(--atmo-grid) 1px, transparent 1px) 0 0 / 32px 32px;
+}
+
+.backdrop::after {
+  content: '';
+  position: absolute;
+  inset: -30% -10% 15%;
+  background: conic-gradient(
+    from 160deg at 66% 0%,
+    transparent 0deg,
+    rgb(143 211 255 / 0.07) 10deg,
+    transparent 24deg,
+    transparent 30deg,
+    rgb(226 189 74 / 0.05) 38deg,
+    transparent 50deg,
+    rgb(143 211 255 / 0.05) 58deg,
+    transparent 70deg
+  );
+  transform-origin: 66% 0%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .backdrop::before {
+    animation: grid-drift 20s linear infinite;
+  }
+
+  .backdrop::after {
+    animation: beam-sway 16s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes grid-drift {
+  to {
+    transform: translate3d(32px, 32px, 0);
+  }
+}
+
+@keyframes beam-sway {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+
+/* ---------------------------------------------------------------- layout */
+
+.grid {
+  display: grid;
+  grid-template-areas:
+    'copy'
+    'stage'
+    'panel';
+  gap: var(--space-7);
+}
+
+.grid[data-empty] {
+  grid-template-areas: 'copy';
+}
+
+.copy {
+  display: grid;
+  grid-area: copy;
+  justify-items: start;
+  align-content: start;
+}
+
+.stage {
+  grid-area: stage;
+  aspect-ratio: 1 / 0.95;
+  margin-inline: calc(var(--space-3) * -1);
+}
+
+.panel {
+  grid-area: panel;
+  min-width: 0;
+}
+
+@media (min-width: 40rem) {
+  .stage {
+    aspect-ratio: 16 / 11;
+  }
+}
+
+/* Large screens: the words on one side, the hologram on the other, staying in view. */
+@media (min-width: 64rem) {
+  .grid {
+    grid-template-areas:
+      'copy stage'
+      'panel stage';
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    column-gap: clamp(var(--space-7), 4vw, var(--space-10));
+    row-gap: var(--space-7);
+  }
+
+  .grid[data-empty] {
+    grid-template-areas: 'copy';
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage {
+    position: sticky;
+    top: calc(var(--nav-offset) + var(--nav-height) + var(--space-4));
+    align-self: start;
+    height: min(calc(100svh - var(--nav-offset) - var(--nav-height) - var(--space-8)), 46rem);
+    min-height: 32rem;
+    aspect-ratio: auto;
+    margin-inline: 0 calc(var(--space-6) * -1);
+  }
+}
+
+/* ---------------------------------------------------------------- the page's words */
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  color: var(--atmo-text-secondary);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.eyebrow::before {
+  content: '';
+  width: 18px;
+  height: 2px;
+  background: var(--accent-gold);
+}
+
+.title {
+  max-width: 16ch;
+  color: var(--on-dark);
+  font-size: clamp(2.25rem, 1.5rem + 2.6vw, 3.5rem);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 46ch;
+  margin-top: var(--space-5);
+  color: var(--atmo-text-secondary);
+  font-size: var(--text-lead);
+}
+
+.submit {
+  margin-top: var(--space-6);
+}
+
+/* ---------------------------------------------------------------- the featured project */
+
+.panel {
+  position: relative;
+  display: grid;
+  gap: var(--space-4);
+  padding: clamp(var(--space-5), 2.6vw, var(--space-6));
+  border: 1px solid var(--border-on-dark);
+  border-radius: var(--radius-card);
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.015) 60%),
+    rgb(9 24 56 / 0.62);
+  box-shadow:
+    0 30px 70px rgb(3 10 26 / 0.38),
+    inset 0 1px 0 rgb(255 255 255 / 0.07);
+}
+
+/* The discipline's colour runs down the reading edge, into gold. */
+.panel::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--space-5);
+  inset-inline-start: -1px;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(var(--key), #e2bd4a);
+}
+
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+}
+
+.kicker,
+.journeyLabel {
+  color: var(--atmo-text-secondary);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+:global(html[lang='ar']) .kicker,
+:global(html[lang='ar']) .journeyLabel {
+  letter-spacing: 0;
+}
+
+.kickerMark {
+  width: 9px;
+  height: 9px;
+  border-radius: 50% 50% 50% 0;
+  background: var(--key);
+  box-shadow: 0 0 10px var(--key);
+}
+
+.switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.switch {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border-on-dark-strong);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.04);
+  color: var(--on-dark);
+  cursor: pointer;
+  transition:
+    background var(--dur-hover),
+    border-color var(--dur-hover),
+    transform var(--dur-hover) var(--ease-out);
+}
+
+.switch:hover {
+  border-color: var(--on-dark);
+  background: rgb(255 255 255 / 0.12);
+}
+
+.switch:active {
+  transform: scale(0.94);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--focus-ring-on-dark);
+  outline-offset: 2px;
+}
+
+.switch svg {
+  width: 18px;
+  height: 18px;
+}
+
+.back {
+  rotate: 180deg;
+}
+
+.count {
+  min-width: 5ch;
+  font-family: var(--font-display);
+  font-size: var(--text-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.countNow {
+  color: var(--on-dark);
+}
+
+.countOf {
+  color: var(--atmo-text-secondary);
+}
+
+.panelBody {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+
+.projectTitle {
+  color: var(--on-dark);
+  font-size: var(--text-h3);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.summary {
+  max-width: 52ch;
+  color: var(--on-dark);
+  opacity: 0.86;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  color: var(--atmo-text-secondary);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.open {
+  margin-top: var(--space-1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panelBody > * {
+    animation: detail-in 640ms var(--ease-out) both;
+  }
+
+  .panelBody > :nth-child(2) {
+    animation-delay: 50ms;
+  }
+
+  .panelBody > :nth-child(3) {
+    animation-delay: 100ms;
+  }
+
+  .panelBody > :nth-child(4) {
+    animation-delay: 150ms;
+  }
+
+  .panelBody > :nth-child(n + 5) {
+    animation-delay: 200ms;
+  }
+}
+
+@keyframes detail-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ---------------------------------------------------------------- the engineering journey */
+
+.journey {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--border-on-dark);
+  border-radius: 14px;
+  background: rgb(3 12 32 / 0.35);
+}
+
+.journeyHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.stageNow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: #e2bd4a;
+  font-family: var(--font-display);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.stageDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e2bd4a;
+  box-shadow: 0 0 0 4px rgb(226 189 74 / 0.18);
+}
+
+/* Five steps on one rail, filled from the idea up to the project's own step. */
+.rail {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.rail::before,
+.rail::after {
+  content: '';
+  position: absolute;
+  top: 15px;
+  height: 2px;
+  border-radius: 2px;
+}
+
+.rail::before {
+  inset-inline: 10%;
+  background: rgb(247 248 242 / 0.16);
+}
+
+.rail::after {
+  inset-inline-start: 10%;
+  width: calc(var(--at) * 20%);
+  background: linear-gradient(90deg, rgb(143 211 255 / 0.75), #e2bd4a);
+}
+
+:global(html[dir='rtl']) .rail::after {
+  background: linear-gradient(270deg, rgb(143 211 255 / 0.75), #e2bd4a);
+}
+
+.step {
+  display: grid;
+  justify-items: center;
+}
+
+.stepButton {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.stepButton:focus-visible {
+  outline: 2px solid var(--focus-ring-on-dark);
+  outline-offset: 2px;
+}
+
+.node {
+  position: relative;
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #0c1c3a;
+  transition:
+    transform 300ms var(--ease-out),
+    box-shadow 300ms var(--ease-out);
+}
+
+.node::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.step[data-state='done'] .node {
+  color: #8fd3ff;
+  box-shadow: inset 0 0 0 1.5px rgb(143 211 255 / 0.75);
+}
+
+.step[data-state='current'] .node {
+  color: #e2bd4a;
+  box-shadow:
+    inset 0 0 0 2px #e2bd4a,
+    0 0 0 5px rgb(226 189 74 / 0.16),
+    0 0 20px rgb(226 189 74 / 0.5);
+}
+
+.step[data-state='current'] .node::after {
+  inset: 6px;
+}
+
+.step[data-state='ahead'] .node {
+  color: transparent;
+  box-shadow: inset 0 0 0 1.5px rgb(247 248 242 / 0.32);
+}
+
+.stepButton[data-focus] .node {
+  transform: scale(1.18);
+}
+
+.stepName {
+  color: var(--atmo-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  transition: color var(--dur-hover);
+}
+
+.step[data-state='done'] .stepName,
+.stepButton[data-focus] .stepName {
+  color: var(--on-dark);
+}
+
+.step[data-state='current'] .stepName {
+  color: #e2bd4a;
+}
+
+.stepButton[aria-pressed='true'] .stepName {
+  text-decoration: underline;
+  text-decoration-color: #8fd3ff;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .step[data-state='current'] .node::before {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border: 1.5px solid rgb(226 189 74 / 0.7);
+    border-radius: 50%;
+    animation: halo 2.6s var(--ease-out) infinite;
+  }
+}
+
+@keyframes halo {
+  from {
+    opacity: 0.9;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+.note {
+  min-height: 2.9em;
+  color: var(--atmo-text-secondary);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+
+.noteName {
+  color: var(--on-dark);
+  font-weight: 600;
+}
+
+/* Five names on one line, down to the narrowest phones. */
+@media (max-width: 30rem) {
+  .panel {
+    padding-inline: var(--space-4);
+  }
+
+  .journey {
+    padding: var(--space-3);
+  }
+
+  .stepName {
+    font-size: 0.6875rem;
+  }
+}
+
+@media (max-width: 24rem) {
+  .journey {
+    padding-inline: var(--space-2);
+  }
+
+  .stepName {
+    font-size: 0.65rem;
+  }
+}

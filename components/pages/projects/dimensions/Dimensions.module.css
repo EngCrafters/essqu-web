@@ -1,0 +1,174 @@
+/* The hologram stage: the WebGL scene, and beneath it the same layers as a CSS 3D stack. */
+
+.stage {
+  --px: 0;
+  --py: 0;
+  --sign: 1;
+  position: relative;
+  min-width: 0;
+}
+
+.stage[data-dir='rtl'] {
+  --sign: -1;
+}
+
+.mount {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------------------------------------------------------------- the drawn stack */
+
+.fallback {
+  position: absolute;
+  inset: 0;
+  perspective: 1400px;
+  perspective-origin: 50% 36%;
+}
+
+/* The projector's light, rising through the layers. */
+.beam {
+  position: absolute;
+  inset-inline: 16%;
+  top: 8%;
+  bottom: 9%;
+  background:
+    radial-gradient(50% 28% at 50% 100%, rgb(143 211 255 / 0.24), transparent 70%),
+    linear-gradient(to top, rgb(143 211 255 / 0.12), transparent 78%);
+  clip-path: polygon(6% 0, 94% 0, 72% 100%, 28% 100%);
+  pointer-events: none;
+}
+
+.base {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  width: min(76%, 34rem);
+  aspect-ratio: 1;
+  border: 1.5px solid rgb(143 211 255 / 0.55);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(143 211 255 / 0.22), rgb(143 211 255 / 0.04) 70%, transparent);
+  box-shadow:
+    0 0 30px rgb(143 211 255 / 0.3),
+    inset 0 0 40px rgb(143 211 255 / 0.2);
+  transform: translate(-50%, 46%) rotateX(76deg);
+}
+
+.ring {
+  position: absolute;
+  inset: 9%;
+  border: 2px dashed rgb(226 189 74 / 0.55);
+  border-radius: 50%;
+}
+
+.stack {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(5deg - var(--py) * 4deg)) rotateY(calc((24deg + var(--px) * 9deg) * var(--sign)));
+  transition: transform 700ms var(--ease-out);
+}
+
+/* Five layers fanned in depth, the idea at the back and reality in front, as in the 3D scene. */
+.pane {
+  position: absolute;
+  /* The front layer draws largest: the fan starts a little toward the reading start. */
+  left: calc(50% - 4% * var(--sign));
+  top: 43%;
+  width: min(50%, 24rem);
+  aspect-ratio: 1024 / 640;
+  border-radius: 2.6% / 4.2%;
+  box-shadow:
+    0 0 0 1px rgb(143 211 255 / 0.3),
+    0 24px 48px rgb(3 10 26 / 0.45);
+  opacity: calc(1 - var(--away) * 0.78);
+  transform: translate(-50%, -50%)
+    translate3d(
+      calc(((var(--i) - 2) * 18% + var(--away) * 16%) * var(--sign)),
+      calc((var(--i) - 2) * 11% - var(--lift) * 16% + var(--away) * 28%),
+      calc((var(--i) - 2) * 5rem + var(--lift) * 2rem)
+    );
+  transition:
+    transform 700ms var(--ease-out),
+    opacity 450ms var(--ease-out),
+    box-shadow 450ms var(--ease-out);
+}
+
+.pane[data-current] {
+  box-shadow:
+    0 0 0 2px rgb(226 189 74 / 0.85),
+    0 0 36px rgb(226 189 74 / 0.3),
+    0 24px 48px rgb(3 10 26 / 0.45);
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+/* Energy points drifting up the beam. */
+.motes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.motes span {
+  position: absolute;
+  bottom: 14%;
+  left: calc(30% + var(--m) * 3.6%);
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgb(173 224 255 / 0.9);
+  box-shadow: 0 0 6px rgb(143 211 255 / 0.9);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ring {
+    animation: ring-turn 60s linear infinite;
+  }
+
+  .pane {
+    animation: pane-in 900ms var(--ease-out) both;
+    animation-delay: calc(var(--i) * 110ms);
+  }
+
+  .motes span {
+    animation: mote-rise calc(5s + var(--m) * 0.35s) linear infinite;
+    animation-delay: calc(var(--m) * -0.61s);
+  }
+}
+
+@keyframes ring-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Each layer builds up from its lower edge, like the scene's dissolve. */
+@keyframes pane-in {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes mote-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16rem);
+  }
+}
