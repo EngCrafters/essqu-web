@@ -97,7 +97,7 @@ allows no credentials.
 | `member-email.ts` `saveEmailPreferences`                            | `PATCH /me/email-preferences`                  | `{announcements: boolean}`; optimistic switch, put back if Core refuses                                                         |
 | `member-profile.ts` `fetchOwnRegistrations`                         | `GET /me/events`                               | Own registrations                                                     |
 | `member-profile.ts` `sendPhoto`; `account.tsx`                      | `GET`, `PUT`, `DELETE /me/profile/photo`       | Own photo                                                             |
-| `projects.server.ts` `getPublishedProjects`                         | `GET /projects?offset=…`                       | Published catalogue, 30 per page                                      |
+| `projects.server.ts` `getPublishedProjects`                         | `GET /projects?offset=…`                       | Published catalogue, 30 per page; also which homepage featured projects link to their page (`components/sections/Projects.tsx`)                                      |
 | `projects.server.ts` `getPublishedProject`                          | `GET /projects/{id}`                           | One published project                                                 |
 | `app/media/projects/[id]/[media]/route.ts`; `member-projects.ts`    | `GET /projects/{id}/media/{media}`             | Project image: public if published, otherwise with the member's token |
 | `member-projects.ts` `fetchMemberProjects`                          | `GET /me/projects`, `GET /me/projects/{id}`    | Own projects with history                                             |

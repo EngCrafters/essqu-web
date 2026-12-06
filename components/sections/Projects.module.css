@@ -257,6 +257,13 @@
   font-weight: 500;
 }
 
+/* A linked card's cue: the whole card opens the project's page. */
+.viewProject {
+  color: var(--brand-primary);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
 .archiveIcon {
   width: 18px;
   height: 18px;
@@ -351,6 +358,7 @@
 }
 
 .moreRow {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -388,7 +396,8 @@
   }
 
   .featured:hover .titleArrow,
-  .card:hover .titleArrow {
+  .card:hover .titleArrow,
+  .moreRow:hover .titleArrow {
     transform: translateX(3px);
   }
 }

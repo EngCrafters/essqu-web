@@ -220,7 +220,7 @@ a redeploy. There is no dashboard or database setting.
 | Member profile (`/profile`)                                    | Real, from Core                                                                  |
 | Projects catalogue and detail                                  | Real, from Core's published snapshots                                            |
 | Project submission (`/projects/submit`)                        | Real, through Core's member project API                                          |
-| Homepage projects section                                      | Static content from `content/projects.ts` (the society's posters), not Core      |
+| Homepage projects section                                      | Fixed cards from `content/projects.ts` (the society's posters); each links to its `/projects/[id]` page while Core publishes that record ([`lib/featured-projects.ts`](../../lib/featured-projects.ts)) |
 | Society figures on the homepage                                | Demonstration values, labelled as such (`content/stats.ts`)                      |
 | `/members`, `/network` and their detail pages                  | Coming Soon; the full prototypes remain behind the switch and use sample records |
 | `/about` yearly record, `/disciplines` member network          | Sample figures and sample members                                                |

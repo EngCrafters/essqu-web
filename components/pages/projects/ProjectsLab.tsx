@@ -6,13 +6,12 @@ import { ChipGroup, FilterSheet, ResultBar, SearchField, SelectField, Skeleton, 
 import { matchesQuery, useQueryState } from '@/components/discovery/useQueryState'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { SampleNotice, TitleBlock } from '@/components/platform/Platform'
-import { IconArrowRight } from '@/components/ui/icons'
 import { DisciplineLink } from '@/components/ui/DisciplineLink'
 import { DISCIPLINES, DISCIPLINE_BY_ID, type DisciplineId } from '@/content/disciplines'
 import { PROJECT_STAGES, type Project, type ProjectStage } from '@/content/platform/projects'
 import { DISCIPLINE_COLOR, PROJECT_TYPES, TECHNOLOGIES, type TechnologyId } from '@/content/platform/taxonomy'
-import { MediaViewer } from './MediaViewer'
 import { ProjectCover } from './ProjectCover'
+import { ProjectsHero } from './ProjectsHero'
 import { AwardBadge, StagePath } from './ProjectStatus'
 import styles from './Projects.module.css'
 import { routes } from '@/lib/routes'
@@ -118,49 +117,8 @@ export function ProjectsLab({ projects, state }: { projects: Project[]; state?: 
 
   return (
     <>
-      {/* The bench. */}
-      <section ref={benchRef} className={styles.lab} aria-labelledby="projects-title">
-        <div className={`container ${styles.labGrid}`}>
-          <div className={styles.labCopy}>
-            <p className={`${styles.eyebrow} intro-item`}>{c.eyebrow}</p>
-            <h1 id="projects-title" className={`${styles.title} intro-item`} style={{ '--i': 1 } as CSSProperties}>
-              {c.title}
-            </h1>
-            <p className={`${styles.lead} intro-item`} style={{ '--i': 2 } as CSSProperties}>
-              {c.lead}
-            </p>
-            <Link href="/projects/submit" className="btn btn--on-dark">
-              {l({ en: 'Submit a project · My projects', ar: 'قدّم مشروعًا · مشاريعي' })}
-              <IconArrowRight className="btn__arrow" />
-            </Link>
-            {bench && (
-              <div
-                className={`${styles.benchCard} intro-item`}
-                style={{ '--i': 3, '--key': DISCIPLINE_COLOR[bench.discipline] } as CSSProperties}
-                aria-live="polite"
-              >
-                <p className={styles.benchKicker}>
-                  <span className={styles.key} aria-hidden="true" />
-                  {c.bench}
-                </p>
-                <h2 className={styles.benchTitle}>{l(bench.title)}</h2>
-                <p className={styles.benchSummary}>{l(bench.summary)}</p>
-                <StagePath stage={bench.stage} tone="dark" />
-                <p className={styles.benchMeta}>
-                  {l(DISCIPLINE_BY_ID[bench.discipline].shortName)} · {bench.year} · {c.teamSize(bench.teamCredits?.length ?? bench.contributors.length)}
-                </p>
-                {bench.achievements[0] && <AwardBadge award={bench.achievements[0]} tone="dark" />}
-                <Link href={routes.project(bench.slug)} className="btn btn--on-dark">
-                  {c.openProject}
-                  <IconArrowRight className="btn__arrow" />
-                </Link>
-              </div>
-            )}
-          </div>
-
-          {bench && <MediaViewer project={bench} items={bench.media} tone="dark" className={styles.benchMedia} />}
-        </div>
-      </section>
+      {/* The hero: the featured project through the five dimensions of engineering. */}
+      <ProjectsHero projects={projects} project={bench} onSelect={setBenchSlug} sectionRef={benchRef} />
 
       {/* The catalogue of drawing sheets. */}
       <section className={styles.catalogue} aria-labelledby="catalogue-title">

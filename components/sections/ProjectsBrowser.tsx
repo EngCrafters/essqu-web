@@ -7,7 +7,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { DISCIPLINE_BY_ID, type DisciplineId } from '@/content/disciplines'
-import type { ArchiveProject } from '@/content/projects'
+import type { LinkedProject } from '@/content/projects'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { IconArchive, IconArrowRight } from '@/components/ui/icons'
 import { ItemMedia } from '@/components/ui/Plate'
@@ -19,7 +19,7 @@ gsap.registerPlugin(ScrollTrigger, useGSAP)
 
 type Filter = DisciplineId | 'all'
 
-export function ProjectsBrowser({ projects }: { projects: ArchiveProject[] }) {
+export function ProjectsBrowser({ projects }: { projects: LinkedProject[] }) {
   const { t, l } = useI18n()
   const [filter, setFilter] = useState<Filter>('all')
   const rootRef = useRef<HTMLDivElement>(null)
@@ -176,7 +176,16 @@ export function ProjectsBrowser({ projects }: { projects: ArchiveProject[] }) {
             <ul className={styles.moreList}>
               {more.map((p) => (
                 <li key={p.id} className={styles.moreRow}>
-                  <span className={styles.moreName}>{l(p.title)}</span>
+                  <span className={styles.moreName}>
+                    {p.href ? (
+                      <Link href={p.href} className={styles.stretched}>
+                        {l(p.title)}
+                        <IconArrowRight className={styles.titleArrow} />
+                      </Link>
+                    ) : (
+                      l(p.title)
+                    )}
+                  </span>
                   <span className={styles.moreMeta}>
                     {p.award ? (
                       <Award award={p.award} />
@@ -220,7 +229,7 @@ function FilterButton({
 }
 
 /** The title links to the archive entry once one exists; the whole card becomes its target. */
-function ProjectTitle({ project, className }: { project: ArchiveProject; className: string }) {
+function ProjectTitle({ project, className }: { project: LinkedProject; className: string }) {
   const { l } = useI18n()
   return (
     <h3 id={`${project.id}-title`} className={className}>
@@ -236,7 +245,21 @@ function ProjectTitle({ project, className }: { project: ArchiveProject; classNa
   )
 }
 
-function ArchiveStatus({ project }: { project: ArchiveProject }) {
+/**
+ * A linked card's visible cue. The title is the card's one link (stretched over the whole card)
+ * and its accessible name, so the cue is hidden from assistive technology.
+ */
+function ViewProject({ project }: { project: LinkedProject }) {
+  const { t } = useI18n()
+  if (!project.href) return null
+  return (
+    <p className={styles.viewProject} aria-hidden="true">
+      {t.projects.viewProject}
+    </p>
+  )
+}
+
+function ArchiveStatus({ project }: { project: LinkedProject }) {
   const { t } = useI18n()
   if (project.href) return null
   return (
@@ -252,7 +275,7 @@ function ArchiveStatus({ project }: { project: ArchiveProject }) {
  * a print, so real material sits inside the section's blueprint language; a photograph fills
  * the frame; otherwise the project's drawing.
  */
-function Media({ project, sizes, tone }: { project: ArchiveProject; sizes: string; tone: 'soft' | 'brand' }) {
+function Media({ project, sizes, tone }: { project: LinkedProject; sizes: string; tone: 'soft' | 'brand' }) {
   const { t, l } = useI18n()
   const print = project.print
   return (
@@ -292,7 +315,7 @@ function Media({ project, sizes, tone }: { project: ArchiveProject; sizes: strin
 }
 
 /** The recognition a project received: a gold medal mark and its name. */
-function Award({ award, className }: { award: ArchiveProject['award']; className?: string }) {
+function Award({ award, className }: { award: LinkedProject['award']; className?: string }) {
   const { l } = useI18n()
   if (!award) return null
   return (
@@ -307,7 +330,7 @@ function Award({ award, className }: { award: ArchiveProject['award']; className
   )
 }
 
-function FeaturedProject({ project }: { project: ArchiveProject }) {
+function FeaturedProject({ project }: { project: LinkedProject }) {
   const { t, l } = useI18n()
   const discipline = project.discipline ? DISCIPLINE_BY_ID[project.discipline] : null
   // Only what is known about the project goes into its title block.
@@ -339,12 +362,13 @@ function FeaturedProject({ project }: { project: ArchiveProject }) {
           </dl>
         )}
         <ArchiveStatus project={project} />
+        <ViewProject project={project} />
       </div>
     </article>
   )
 }
 
-function ProjectCard({ project }: { project: ArchiveProject }) {
+function ProjectCard({ project }: { project: LinkedProject }) {
   const { t, l } = useI18n()
   const meta = [project.discipline && l(DISCIPLINE_BY_ID[project.discipline].shortName), project.year].filter(Boolean)
   return (
@@ -369,6 +393,7 @@ function ProjectCard({ project }: { project: ArchiveProject }) {
         <ProjectTitle project={project} className={styles.cardTitle} />
         <p className={styles.summary}>{l(project.summary)}</p>
         {project.teamSize && <p className={styles.team}>{t.projects.teamOf(project.teamSize)}</p>}
+        <ViewProject project={project} />
       </div>
     </article>
   )
