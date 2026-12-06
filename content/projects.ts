@@ -15,8 +15,10 @@ import type { MediaImage } from './media'
  * `fullTitle` keeps the original. The Arabic text is a faithful translation of the English
  * posters, for the teams to review.
  *
- * The projects have no pages yet (the Projects module is coming soon), so `href` stays null and
- * each card says its page is on the way. Set `href` to `routes.project(id)` once a page exists.
+ * The cards are fixed here on purpose (their text, pictures and order), not a feed of Core's
+ * projects. Each names its record in the Projects section (`record`, the Core project id behind
+ * /projects/[id]); the section links the card to that page while the record is published
+ * (lib/featured-projects.ts), and otherwise the card says its page is on the way.
  */
 
 export interface ArchiveProject {
@@ -33,8 +35,8 @@ export interface ArchiveProject {
   summary: Localized
   /** The recognition the project received, as the source names it. */
   award?: Localized
-  /** The project's page on the platform (/projects/[slug]), once it has one. */
-  href: string | null
+  /** The project's record in the Projects section: its Core id, the address of /projects/[id]. */
+  record: string | null
   /** The drawing shown when the project has no photograph or print. */
   drawing?: DrawingId
   /** An authentic project photograph, shown full-bleed. */
@@ -42,6 +44,9 @@ export interface ArchiveProject {
   /** The team's poster or a product photograph, laid on the drawing board as a print. */
   print?: MediaImage
 }
+
+/** A homepage card with its project page, while its record is published (lib/featured-projects.ts). */
+export type LinkedProject = ArchiveProject & { href: string | null }
 
 const t = (en: string, ar: string): Localized => ({ en, ar })
 
@@ -79,7 +84,7 @@ export const PROJECTS: ArchiveProject[] = [
       'مادة PLA قابلة للتحلل الحيوي مدعّمة بالهيدروكسيأباتيت، طُوّرت واختُبرت لطباعة سقالات ثلاثية الأبعاد لهندسة الأنسجة العظمية.',
     ),
     award: t('Grand Prize · Engineering Gathering', 'الجائزة الكبرى · الملتقى الهندسي'),
-    href: null,
+    record: 'd0c7f448-aa56-4601-8276-61e5da2b9625',
     print: poster('pla-ha-scaffolds-poster.jpg', PLA_HA),
   },
   {
@@ -93,7 +98,7 @@ export const PROJECTS: ArchiveProject[] = [
       'خزان لتخزين الهيدروجين الأخضر السائل ونقله، بعزل حراري متعدد الطبقات ومكبس لموازنة الضغط ومراقبة لحظية بالمستشعرات.',
     ),
     award: t('Winner · INJAZ Oman 2026', 'الفائز · إنجاز عُمان 2026'),
-    href: null,
+    record: '97d54200-5584-4025-a8d2-b82afb681899',
     print: {
       src: '/images/projects/hydrogenix-model.jpg',
       width: 412,
@@ -115,7 +120,7 @@ export const PROJECTS: ArchiveProject[] = [
       'روبوت خدمي معياري يوظّف الذكاء الاصطناعي المجسَّد على المنصات ذاتية الحركة، طُوِّر أولًا لبيئات الرعاية الصحية.',
     ),
     award: t('Best project · Electrical & Mechatronics', 'أفضل مشروع · قسم الكهرباء والميكاترونكس'),
-    href: null,
+    record: '6624491c-1363-40b7-8f53-174bdf8bbba5',
     print: poster('tamra-poster.jpg', TAMRA),
   },
   {
@@ -129,7 +134,7 @@ export const PROJECTS: ArchiveProject[] = [
       'دراسة لتسرّب الغاز عبر حشوات الضواغط تستخدم تحليل أنماط الفشل (FMEA) والتفاعل بين المائع والهيكل وديناميكا الموائع الحسابية لتوجيه تصميم أفضل لمنع التسرب.',
     ),
     award: t('Best project · Mechanical & Industrial', 'أفضل مشروع · قسم الميكانيك والصناعي'),
-    href: null,
+    record: '5878ee32-2862-43e9-a4cf-8335b5761ccb',
     print: poster('packing-leakage-poster.jpg', PACKING),
   },
 ]

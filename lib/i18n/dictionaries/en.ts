@@ -117,7 +117,9 @@ export const en = {
     title: 'Ideas our members turned into reality.',
     lead: 'Yesterday’s achievements inspire tomorrow’s innovations. Explore the work of our members and discover ideas that inspire the next generation.',
     noteStrong: 'Award-winning work.',
-    noteBody: 'Projects recognised in the society’s exhibitions and beyond. Full project pages are coming soon.',
+    noteBody: 'Projects recognised in the society’s exhibitions and beyond.',
+    /** Shown after the note only while a card has no project page yet. */
+    notePagesSoon: 'Full project pages are coming soon.',
     filterLabel: 'Filter projects by discipline',
     all: 'All',
     showingAll: (n: number) => `Showing all ${pluralEn(n, 'project', 'projects')}`,
@@ -125,6 +127,8 @@ export const en = {
     alsoInArchive: 'More projects',
     onlyOne: 'This is the only project in this discipline so far.',
     archiveOpens: 'Full project page coming soon',
+    /** A linked card's cue: the whole card opens the project's page. */
+    viewProject: 'View project',
     discipline: 'Discipline',
     year: 'Year',
     team: 'Team',
