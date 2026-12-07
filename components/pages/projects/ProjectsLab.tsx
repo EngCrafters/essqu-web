@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useRef, useState, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import { ChipGroup, FilterSheet, ResultBar, SearchField, SelectField, Skeleton, StateMessage, previewState } from '@/components/discovery/Discovery'
 import { matchesQuery, useQueryState } from '@/components/discovery/useQueryState'
 import { useI18n } from '@/components/i18n/I18nProvider'
@@ -11,7 +11,6 @@ import { DISCIPLINES, DISCIPLINE_BY_ID, type DisciplineId } from '@/content/disc
 import { PROJECT_STAGES, type Project, type ProjectStage } from '@/content/platform/projects'
 import { DISCIPLINE_COLOR, PROJECT_TYPES, TECHNOLOGIES, type TechnologyId } from '@/content/platform/taxonomy'
 import { ProjectCover } from './ProjectCover'
-import { ProjectsHero } from './ProjectsHero'
 import { AwardBadge, StagePath } from './ProjectStatus'
 import styles from './Projects.module.css'
 import { routes } from '@/lib/routes'
@@ -24,10 +23,6 @@ export function ProjectsLab({ projects, state }: { projects: Project[]; state?: 
   const f = t.platform.filters
   const view = previewState(state)
   const { values, lists, set, toggle, clear, activeCount } = useQueryState(KEYS)
-
-  const [benchSlug, setBenchSlug] = useState(projects[0]?.slug ?? '')
-  const bench = projects.find((p) => p.slug === benchSlug) ?? projects[0]
-  const benchRef = useRef<HTMLElement>(null)
 
   const data = view === 'empty' ? [] : projects
   const disciplinesOf = (p: Project) => [p.discipline, ...(p.alsoDisciplines ?? [])]
@@ -117,10 +112,6 @@ export function ProjectsLab({ projects, state }: { projects: Project[]; state?: 
 
   return (
     <>
-      {/* The hero: the featured project through the five dimensions of engineering. */}
-      <ProjectsHero projects={projects} project={bench} onSelect={setBenchSlug} sectionRef={benchRef} />
-
-      {/* The catalogue of drawing sheets. */}
       <section className={styles.catalogue} aria-labelledby="catalogue-title">
         <div className={`container ${styles.catalogueGrid}`}>
           <aside className={styles.sidebar}>
@@ -185,14 +176,8 @@ export function ProjectsLab({ projects, state }: { projects: Project[]; state?: 
               <ul className={styles.sheets}>
                 {shown.map((p) => {
                   const n = projects.indexOf(p) + 1
-                  const onBench = p.slug === bench?.slug
                   return (
-                    <li
-                      key={p.slug}
-                      className={styles.sheetCard}
-                      style={{ '--key': DISCIPLINE_COLOR[p.discipline] } as CSSProperties}
-                      data-bench={onBench || undefined}
-                    >
+                    <li key={p.slug} className={styles.sheetCard} style={{ '--key': DISCIPLINE_COLOR[p.discipline] } as CSSProperties}>
                       <div className={styles.sheetMedia}>
                         <ProjectCover id={`sheet-${p.slug}`} project={p} className={styles.sheetPlate} />
                         <span className={styles.sheetNo}>
@@ -220,18 +205,6 @@ export function ProjectsLab({ projects, state }: { projects: Project[]; state?: 
                             { label: c.team, value: c.teamSize(p.teamCredits?.length ?? p.contributors.length) },
                           ]}
                         />
-                        <button
-                          type="button"
-                          className={`btn btn--compact ${onBench ? 'btn--quiet' : 'btn--secondary'} ${styles.benchButton}`}
-                          aria-pressed={onBench}
-                          onClick={() => {
-                            setBenchSlug(p.slug)
-                            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-                            benchRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
-                          }}
-                        >
-                          {onBench ? c.onBench : c.putOnBench}
-                        </button>
                       </div>
                     </li>
                   )

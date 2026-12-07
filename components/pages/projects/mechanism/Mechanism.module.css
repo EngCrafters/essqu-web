@@ -1,0 +1,190 @@
+/* The mechanism's stage: the machine (WebGL), over its blueprint (SVG) at the same scale and place. */
+
+.stage {
+  --ink: 152 206 255; /* the blueprint's lines */
+  --ember: 255 190 92; /* the core, and what has been resolved */
+  --glint: 190 228 255;
+  position: relative;
+  min-width: 0;
+  container-type: size;
+}
+
+/* There is no text in the visual: in Arabic it is mirrored whole, to face the way the page reads. */
+:global(html[dir='rtl']) .mount {
+  transform: scaleX(-1);
+}
+
+/* The drawing stays under the machine until light has turned its lines into metal. */
+.mount {
+  --scene-in: 240ms;
+  --drawing-hold: 1100ms;
+  --drawing-out: 1500ms;
+  position: absolute;
+  inset: 0;
+}
+
+.scene,
+.scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------------------------------------------------------------- the blueprint */
+
+/* The frame, fitted and centred exactly as the scene's camera fits it. */
+.fit {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100cqw, 118cqh);
+  aspect-ratio: 1180 / 1000;
+  translate: -50% -50%;
+}
+
+.sheet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: rgb(var(--ink));
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+.axes {
+  stroke-dasharray: 34 7 6 7;
+  stroke-linecap: butt;
+  opacity: 0.5;
+}
+
+.back {
+  opacity: 0.38;
+}
+
+.main {
+  opacity: 0.92;
+}
+
+.heart {
+  opacity: 0.75;
+}
+
+.front {
+  opacity: 0.85;
+}
+
+.fine {
+  stroke-width: 0.9;
+  opacity: 0.75;
+}
+
+.arc {
+  stroke-dasharray: 0.62 0.38;
+}
+
+.teeth {
+  stroke-dasharray: 1 1;
+  stroke-linecap: butt;
+  opacity: 0.55;
+}
+
+.resolved {
+  stroke: rgb(var(--ember));
+}
+
+/* On phones the sheet is drawn at a third of its size; the pen gets wider to match. */
+@media (max-width: 47.99rem) {
+  .sheet {
+    stroke-width: 2.2;
+  }
+
+  .fine {
+    stroke-width: 1.5;
+  }
+}
+
+/* The core's light. */
+.ember {
+  position: absolute;
+  width: 46%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgb(255 244 220 / 0.95) 5%, rgb(var(--ember) / 0.75) 12%, rgb(var(--ember) / 0.2) 30%, transparent 62%),
+    radial-gradient(closest-side, rgb(84 136 255 / 0.3), transparent);
+}
+
+.orbit {
+  position: absolute;
+  aspect-ratio: 1;
+}
+
+.glint {
+  position: absolute;
+  inset: -0.6%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 62%, rgb(var(--glint) / 0.15) 78%, rgb(var(--glint)) 99.5%, transparent);
+  mask: radial-gradient(closest-side, transparent 97.6%, #000 98.4%, #000 99.4%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Drawn stroke by stroke: the main ring, the gimbal, what feeds it, what leaves it. */
+  .sheet g > ellipse:not(.teeth, .arc),
+  .sheet g > path {
+    stroke-dasharray: 1;
+    animation: draw 1300ms var(--ease-in-out) calc(var(--step) * 130ms) backwards;
+  }
+
+  .axes,
+  .teeth,
+  .arc {
+    animation: appear 900ms var(--ease-out) 500ms backwards;
+  }
+
+  .ember {
+    animation:
+      appear 900ms var(--ease-out) 700ms backwards,
+      breathe 4.8s ease-in-out 1.6s infinite alternate;
+  }
+
+  .glint {
+    animation:
+      appear 900ms var(--ease-out) 1200ms backwards,
+      orbit 11s linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mount {
+    --drawing-hold: 0ms;
+    --drawing-out: 240ms;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.72;
+  }
+}
+
+@keyframes orbit {
+  to {
+    rotate: 1turn;
+  }
+}

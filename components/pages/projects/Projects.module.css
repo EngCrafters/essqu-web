@@ -104,10 +104,6 @@
   transform: translate(-2px, -2px);
 }
 
-.sheetCard[data-bench] {
-  box-shadow: 8px 8px 0 color-mix(in srgb, var(--key) 32%, transparent);
-}
-
 .sheetMedia {
   position: relative;
   aspect-ratio: 3 / 2;
@@ -173,11 +169,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-4);
-}
-
-.benchButton {
-  justify-self: start;
-  margin-top: var(--space-1);
 }
 
 .sample {
