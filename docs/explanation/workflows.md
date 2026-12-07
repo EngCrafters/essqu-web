@@ -293,6 +293,10 @@ change the same setting in Core. Membership is unaffected either way.
 [`components/pages/projects/ProjectSubmission.tsx`](../../components/pages/projects/ProjectSubmission.tsx)
 and [`lib/core-api/member-projects.ts`](../../lib/core-api/member-projects.ts):
 
+The Projects page links to the editor (`/projects/submit#project-editor`) and to the member's list
+(`/projects/submit#my-projects`). Both appear only once the list has loaded, so the page scrolls to
+the linked one then.
+
 1. List own projects: `GET /me/projects?offset=n`, 30 per page.
 2. Create: `POST /me/projects {operation:"create", content}`. Save:
    `PATCH /me/projects/{id} {operation:"save", revision, content}`. Submit:

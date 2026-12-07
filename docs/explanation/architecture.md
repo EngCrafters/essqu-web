@@ -96,6 +96,8 @@ for identity.
 - [`app/page.tsx`](../../app/page.tsx) is the homepage. It renders its own header and footer.
 - [`app/(platform)/layout.tsx`](<../../app/(platform)/layout.tsx>) wraps every other page in the
   navbar, footer and `DemoSessionProvider`. `loading.tsx` shows a skeleton during navigation.
+  `/projects` sends its hero at once and streams in what depends on Core: the hero's project link
+  and the catalogue.
   Deep routes have their own `not-found.tsx`.
 - Route handlers exist only under [`app/media/`](../../app/media/). There is no `middleware.ts` or
   `proxy.ts`.

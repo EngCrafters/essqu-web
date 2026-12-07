@@ -11,6 +11,7 @@
   display: grid;
   gap: var(--space-4);
   min-width: 0;
+  scroll-margin-top: calc(var(--nav-height) + var(--nav-offset) + 1rem);
 }
 .sidebar h2 {
   font-size: var(--text-h3);

@@ -8,7 +8,7 @@ import styles from './SceneMount.module.css'
 
 /*
  * The platform's one rule for 3D: a page's centrepiece is a designed drawing first. The WebGL
- * scene loads only when the frame nears the viewport and the main thread is idle, renders on
+ * scene loads only when the frame nears the viewport and the page has settled, renders on
  * demand, pauses offscreen or in a hidden tab, and crossfades over the drawing once its first
  * frame is ready. No WebGL, Save-Data or a failed context leave the drawing in place.
  * Reduced motion keeps the scene but stills it: poses change, nothing travels.
@@ -29,13 +29,42 @@ class SceneBoundary extends Component<{ onError: () => void; children: ReactNode
   }
 }
 
-function whenIdle(cb: () => void) {
-  if (typeof window.requestIdleCallback === 'function') {
-    const id = window.requestIdleCallback(cb, { timeout: 900 })
-    return () => window.cancelIdleCallback(id)
+/**
+ * How long a page needs after its first paint before WebGL is cheap, in ms. Asked any sooner, the
+ * GPU process is still busy with the page itself, and the question alone can stop the main thread
+ * for up to half a second; from here on it takes a few milliseconds.
+ */
+const SETTLED = 700
+
+/** Runs once the page has settled and the main thread is idle. Returns a way to call it off. */
+function whenSettled(cb: () => void) {
+  let timer = 0
+  let idle = 0
+  const from = (painted: number) => {
+    timer = window.setTimeout(
+      () => {
+        if (typeof window.requestIdleCallback === 'function') idle = window.requestIdleCallback(cb, { timeout: 900 })
+        else cb()
+      },
+      Math.max(0, painted + SETTLED - performance.now()),
+    )
   }
-  const id = window.setTimeout(cb, 120)
-  return () => window.clearTimeout(id)
+  // A page can hydrate before it has painted anything, so the first paint may still be to come.
+  const PAINT = 'first-contentful-paint'
+  const observer = new PerformanceObserver((list) => {
+    const paint = list.getEntriesByName(PAINT)[0]
+    if (!paint) return
+    observer.disconnect()
+    from(paint.startTime)
+  })
+  const paint = performance.getEntriesByName(PAINT)[0]
+  if (paint || !PerformanceObserver.supportedEntryTypes.includes('paint')) from(paint?.startTime ?? performance.now())
+  else observer.observe({ type: 'paint', buffered: true })
+  return () => {
+    observer.disconnect()
+    window.clearTimeout(timer)
+    if (idle) window.cancelIdleCallback(idle)
+  }
 }
 
 export interface SceneProps {
@@ -73,24 +102,24 @@ export function SceneMount({
   const [attempt, setAttempt] = useState(0)
   const activeRef = useRef(false)
   const still = useMediaQuery(REDUCED_MOTION_QUERY, false)
-  const capable = useSyncExternalStore(subscribeNever, () => hasWebGL() && !prefersSaveData(), () => true)
-  const enabled = capable && !failed
+  const allowed = useSyncExternalStore(subscribeNever, () => !prefersSaveData(), () => true)
+  const enabled = allowed && !failed
 
   useEffect(() => {
     if (!el || !enabled) return
-    let cancelIdle: (() => void) | null = null
+    let callOff: (() => void) | null = null
     const io = new IntersectionObserver(
       ([entry]) => {
         if (!entry?.isIntersecting) return
         io.disconnect()
-        cancelIdle = whenIdle(() => setNear(true))
+        callOff = whenSettled(() => (hasWebGL() ? setNear(true) : setFailed(true)))
       },
       { rootMargin: '320px 0px' },
     )
     io.observe(el)
     return () => {
       io.disconnect()
-      cancelIdle?.()
+      callOff?.()
     }
   }, [el, enabled])
 

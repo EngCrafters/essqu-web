@@ -58,7 +58,7 @@ Platform pages (`app/(platform)/`, sharing the site's navbar, footer and the dem
 | `/disciplines` | The exhibition floor | A floor plan, then a 3D turntable of seven working machines beside scrolling chapters (each with its areas of practice); on phones and tablets the caption bar sits under the canvas; a network of the disciplines' shared projects |
 | `/activities` | Archive (الأرشيف) | The society's historical archive: six drawers (one per activity) above a year-by-year gallery of prints with a lightbox; search, activity, year and discipline filters. Named Archive in the navbar and footer; the homepage's own Activities section is unchanged |
 | `/events`, `/events/[slug]` | The vertical timeline | One line through the year: past events above (the oldest folded away), a gold "today" marker, then upcoming events with the nearest one marked. The line fills as you read, a small light riding its front; nodes light as it reaches them. Filters by when, type and discipline. Detail: capacity dial and every registration state, with a check-in pass |
-| `/projects`, `/projects/[slug]` | The laboratory | The hero shows the project in focus through five dimensions of engineering (idea, design, prototype, analysis, reality): a hologram of five layers drawn from its record, an engineering journey that marks its stage, its purpose, recognition and a link to its page; the hero's switcher and the catalogue's "Bring into focus" change the project. Below, a catalogue of drawing sheets filterable by discipline, stage, year, type and technology. Detail: everything essential on the first screen (stage, award, at a glance, media), then problem, solution, technical approach, development journey (done → now → next), validation, awards, team and collaboration |
+| `/projects`, `/projects/[slug]` | The laboratory | The hero is one machine without a word on it: scattered strokes drift in, its plates, gimbal and core bring them into line, and they leave as one exact beam. Beside it, the page's purpose, *Submit project*, *My projects* and a link to the project furthest along. Below, and independent of it, a catalogue of drawing sheets filterable by discipline, stage, year, type and technology. Detail: everything essential on the first screen (stage, award, at a glance, media), then problem, solution, technical approach, development journey (done → now → next), validation, awards, team and collaboration |
 | `/register` | Membership | The membership application, sent to the Core platform with a photo or scan of the SQU ID card; the member card fills as you type; error summary, upload progress, a password for the applicant’s own sign-in, review status for returning applicants ([integration/MEMBERSHIP_REGISTRATION.md](integration/MEMBERSHIP_REGISTRATION.md)) |
 | `/login`, `/forgot-password`, `/reset-password` | Member sign-in | Supabase Auth sign-in, recovery and reset on the site’s own forms; after sign-in, the person’s own membership status from Core. Signing in grants nothing by itself ([integration/MEMBER_ACCOUNTS.md](integration/MEMBER_ACCOUNTS.md)) |
 | `/members`, `/members/[id]` | The community network | Members clustered by discipline and linked by shared projects, above a filterable roll. Profile: the journey Joined → Participated → Attended → Built → Earned → Graduated |
@@ -182,10 +182,11 @@ Social URLs are validated: https, on the platform's own domain, pointing to a pr
   check-in pass).
 - **3D:** only two pages carry a WebGL scene (Disciplines and Projects). The Disciplines scene
   and the project media viewer use procedural models in `components/three/` (one palette, an
-  explode channel, motion only while in view). The Projects hero is a hologram of five layers
-  drawn on 2D canvases from the project's record (`components/pages/projects/dimensions/`); the
-  same drawings form its CSS 3D fallback.
-  `SceneMount` loads a scene when it nears the viewport and the main thread is idle, renders on
+  explode channel, motion only while in view). The Projects hero has its own small WebGL 2
+  renderer, without three.js or textures (`components/pages/projects/mechanism/`): the server
+  sends the machine's blueprint as SVG, projected from the same numbers (`mechanism.ts`), and the
+  scene builds the machine over it line for line.
+  `SceneMount` loads a scene when it nears the viewport and the page has settled, renders on
   demand, pauses offscreen, and keeps the designed drawing underneath for no WebGL, Save-Data
   or a lost context. Reduced motion keeps the poses and drops the travel.
 - **Turntable videos:** `/dev/turntable?slug=…` (development only, like `/dev/emblem`) shows a

@@ -14,7 +14,7 @@
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 700ms var(--ease-out);
+  transition: opacity var(--scene-in, 700ms) var(--ease-out);
 }
 
 .canvas canvas {
@@ -25,10 +25,11 @@
   opacity: 1;
 }
 
+/* A scene built over its drawing can hold the drawing a little longer: set these on the mount. */
 .mount[data-state='live'] .fallback {
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 600ms var(--ease-out),
-    visibility 0s linear 600ms;
+    opacity var(--drawing-out, 600ms) var(--ease-out) var(--drawing-hold, 0ms),
+    visibility 0s linear calc(var(--drawing-out, 600ms) + var(--drawing-hold, 0ms));
 }

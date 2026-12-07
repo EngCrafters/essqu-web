@@ -180,6 +180,10 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
   useEffect(() => {
     live.current = { id: record?.id, dirty, revision }
   }, [record?.id, dirty, revision])
+  // /projects links straight to the editor or to the member's list; both appear only once loaded.
+  useEffect(() => {
+    if (gate === 'ready') document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: 'start' })
+  }, [gate])
   const editable = !record || canEditProject(record)
   const disabled = pending || !editable || conflict
 
@@ -628,7 +632,7 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
   return (
     <section className={`container ${styles.section}`}>
       <div className={styles.workspace}>
-        <aside className={styles.sidebar} aria-label={l(words('My projects', 'مشاريعي'))}>
+        <aside id="my-projects" className={styles.sidebar} aria-label={l(words('My projects', 'مشاريعي'))}>
           <div className={styles.row}>
             <h2>{l(words('My projects', 'مشاريعي'))}</h2>
             <span className={styles.count}>{total}</span>
@@ -678,7 +682,7 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
             </nav>
           )}
         </aside>
-        <section className={styles.editor} ref={editorRef} aria-label={l(words('Project editor', 'محرر المشروع'))}>
+        <section id="project-editor" className={styles.editor} ref={editorRef} aria-label={l(words('Project editor', 'محرر المشروع'))}>
           <header className={styles.editorHeader}>
             <div>
               <p className={styles.eyebrow}>
