@@ -32,7 +32,7 @@ import { CertificatesCard } from './CertificatesCard'
 import { CheckInPassCard } from './CheckInPassCard'
 import { CommitteeMembershipCard } from './CommitteeMembershipCard'
 import { EmailPreferences } from './EmailPreferences'
-import { PhotoControl, type PhotoOutcome } from './PhotoControl'
+import { PhotoControl, type PhotoResult } from './PhotoControl'
 import { ProfileDetails } from './ProfileDetails'
 import { LeadershipCard } from './LeadershipCard'
 import { SquVerificationCard } from './SquVerificationCard'
@@ -234,12 +234,12 @@ function OwnProfileView({
   const past = registrations.filter((r) => Date.parse(r.eventDate) < now)
   const memberSince = profile.application?.activatedAt ?? profile.memberSince
 
-  const sendPhotoFile = async (file: File | null): Promise<PhotoOutcome> => {
+  const sendPhotoFile = async (file: File | null): Promise<PhotoResult> => {
     const result = await sendPhoto(authSettings, coreBase, file)
-    if (!result.ok) return [413, 415, 422].includes(result.status) ? 'invalid' : 'failed'
+    if (!result.ok) return { outcome: [413, 415, 422].includes(result.status) ? 'invalid' : 'failed' }
     setProfile({ ...profile, hasPhoto: Boolean(file) })
     await refresh() // the navbar and this portrait read the new photo from Core
-    return file ? 'saved' : 'removed'
+    return file ? { outcome: 'saved', report: result.data.report } : { outcome: 'removed' }
   }
   const keepFeatures = (next: OwnProfile) => ({ ...next, features: profile.features })
 

@@ -53,7 +53,8 @@ export function parseEvent(input: unknown): Parsed<CoreEvent> {
   if (
     input.coverImageUrl !== undefined &&
     input.coverImageUrl !== null &&
-    (typeof input.coverImageUrl !== 'string' || !new RegExp(`^/v1/events/${id}/image(?:\\?v=[a-f0-9-]{36}\\.(?:jpg|png))?$`, 'i').test(input.coverImageUrl))
+    // A WebP cover comes from Core's image pipeline (Core ADR 0044); JPEG and PNG covers came before.
+    (typeof input.coverImageUrl !== 'string' || !new RegExp(`^/v1/events/${id}/image(?:\\?v=[a-f0-9-]{36}\\.(?:jpg|png|webp))?$`, 'i').test(input.coverImageUrl))
   )
     return { ok: false }
   return {

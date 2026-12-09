@@ -42,6 +42,9 @@ describe('public project presentation contract', () => {
     assert.equal(project!.teamCredits![0]!.name.en, 'Synthetic member')
     assert.equal(project!.links![0]!.href, 'https://example.org/project')
     assert.equal(project!.media[0]!.src, `/media/projects/${ID}/${MEDIA}`)
+    // Core's card and thumbnail copies (Core ADR 0044), so the catalogue never loads the full image.
+    assert.equal(project!.media[0]!.thumb, `/media/projects/${ID}/${MEDIA}?size=thumb`)
+    assert.equal(project!.media[0]!.srcSet, `/media/projects/${ID}/${MEDIA}?size=thumb 300w, /media/projects/${ID}/${MEDIA}?size=card 600w, /media/projects/${ID}/${MEDIA} 1920w`)
     assert.deepEqual(project!.achievements, [])
     assert.equal('mediaIds' in project!, false)
   })

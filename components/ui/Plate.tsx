@@ -9,6 +9,8 @@ export interface ResolvedImage {
   src: string
   alt: string
   focus?: string
+  /** Pre-made copies by width (an image from Core): the browser picks one, nothing is resized on request. */
+  srcSet?: string
 }
 
 type PlateTone = 'soft' | 'brand' | 'ivory'
@@ -56,6 +58,25 @@ export function ItemMedia({
   className,
   unoptimized,
 }: PlateProps & { image?: ResolvedImage; sizes: string; unoptimized?: boolean }) {
+  if (image?.srcSet) {
+    return (
+      <div className={[styles.plate, styles.photo, className].filter(Boolean).join(' ')}>
+        {/* Core already made each size (Core ADR 0044); next/image would only resize them again. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={image.src}
+          srcSet={image.srcSet}
+          sizes={sizes}
+          alt={image.alt}
+          loading="lazy"
+          decoding="async"
+          className={styles.photoImg}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', ...(image.focus ? { objectPosition: image.focus } : {}) }}
+          data-parallax=""
+        />
+      </div>
+    )
+  }
   if (image) {
     return (
       <div className={[styles.plate, styles.photo, className].filter(Boolean).join(' ')}>

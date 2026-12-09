@@ -239,7 +239,7 @@ loads, in parallel:
 | Action                                  | Request                                                          | Rules (website check; Core checks again)                                                                                                                                          |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Edit phone, category, university, year, discipline, interests | `PATCH /me/profile {phone, category, institution, institutionName, academicYear, discipline, interests}` | The registration rules for the category (`draftProblems`, `editOf`); year 1–5 for students only; an optional discipline (one of the seven, or "No discipline" to clear it, Core ADR 0037); at most 4 distinct known interests; phone empty or international. Hidden unless both the site switch and Core's `features.profileEditing` allow it. |
-| Upload or replace photo                 | `PUT /me/profile/photo` with the raw JPEG or PNG body            | At most 3 MiB; Core re-encodes. Hidden unless both switches allow it.                                                                                                             |
+| Upload or replace photo                 | `PUT /me/profile/photo` with the positioned square, JPEG or PNG  | Choose a JPEG, PNG or WebP up to 10 MB, then drag, use the arrow keys (Shift for larger steps) or zoom to position it in the square, with a guide of the portrait shape and a live preview. The square (1024 px) is sent; Core makes a 512 px WebP and the page shows what it became ("Profile photo optimized · 4032 × 3024 → 512 × 512 · 6.8 MB → 38 KB"). Hidden unless both switches allow it.                                                                                                             |
 | Remove photo                            | `DELETE /me/profile/photo`                                       | Always allowed                                                                                                                                                                    |
 | Correct name (or a legacy student ID)                         | `POST /me/profile/changes {field, value}`                        | `full_name` 2–200 characters; `university_id` 6–10 digits, offered only to members whose record has one (the earlier SQU-only form). A membership reviewer decides it in Core's dashboard.                                                                  |
 
@@ -301,7 +301,9 @@ the linked one then.
 2. Create: `POST /me/projects {operation:"create", content}`. Save:
    `PATCH /me/projects/{id} {operation:"save", revision, content}`. Submit:
    `PATCH … {operation:"submit", revision}`. A stale revision returns 409.
-3. Images: `POST /me/projects/{id}/media` with a raw JPEG or PNG of at most 3 MiB, and
+3. Images: `POST /me/projects/{id}/media` with a JPEG, PNG or WebP of at most 10 MB (a file over
+   3.5 MB is drawn smaller in the browser first, because Vercel refuses larger requests; Core
+   optimizes it to WebP within 1 MB and the form shows the result), and
    `DELETE /me/projects/{id}/media/{media}`. The working revision selects up to 6 images
    (`content.mediaIds`).
 4. A project is editable when the member is the author and it is a draft, rejected, changes

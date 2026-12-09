@@ -62,7 +62,7 @@ allows no credentials.
 | ------------------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------- |
 | `events.server.ts` `listCoreEvents`                                 | `GET /events?period=upcoming\|past&cursor=…`   | Published events, 20 per page                                         |
 | `events.server.ts` `getCoreEvent`                                   | `GET /events/{eventId}`                        | One published event                                                   |
-| `app/media/events/[eventId]/route.ts`                               | `GET /events/{eventId}/image?v=…`              | Event cover bytes                                                     |
+| `app/media/events/[eventId]/route.ts`                               | `GET /events/{eventId}/image?v=…&size=…`       | Event cover bytes, or its `card` / `thumb` copy                       |
 | `registration.ts` `submitRegistration`                              | `POST /events/{eventId}/registrations`         | Guest registration                                                    |
 | `membership-options.server.ts` `getMembershipOptions`, `getFreshMembershipOptions` | `GET /membership-options`       | Categories, institutions, consent version, `approval`, `accountActivation` and (Core ADR 0036) `committees` with their teams and registration settings; fresh for `/register`, five minutes for `/profile` |
 | `membership.ts` `submitMembershipApplication`                       | `POST /membership-applications`                | Membership application (text fields only; no ID, no card), with an optional `committee` and `team` (Core ADR 0036); 201 `status` is `approved` under Core's automatic policy; 422 `closed` when the committee or team stopped accepting registrations |
@@ -99,7 +99,7 @@ allows no credentials.
 | `member-profile.ts` `sendPhoto`; `account.tsx`                      | `GET`, `PUT`, `DELETE /me/profile/photo`       | Own photo                                                             |
 | `projects.server.ts` `getPublishedProjects`                         | `GET /projects?offset=…`                       | Published catalogue, 30 per page; also which homepage featured projects link to their page (`components/sections/Projects.tsx`)                                      |
 | `projects.server.ts` `getPublishedProject`                          | `GET /projects/{id}`                           | One published project                                                 |
-| `app/media/projects/[id]/[media]/route.ts`; `member-projects.ts`    | `GET /projects/{id}/media/{media}`             | Project image: public if published, otherwise with the member's token |
+| `app/media/projects/[id]/[media]/route.ts`; `member-projects.ts`    | `GET /projects/{id}/media/{media}?size=…`      | Project image or a copy: public if published, otherwise with the member's token |
 | `member-projects.ts` `fetchMemberProjects`                          | `GET /me/projects`, `GET /me/projects/{id}`    | Own projects with history                                             |
 | `member-projects.ts` `writeMemberProject`                           | `POST /me/projects`, `PATCH /me/projects/{id}` | Create, save, submit                                                  |
 | `member-projects.ts` `projectImageRequest`                          | `POST /me/projects/{id}/media`                 | Upload an image                                                       |
@@ -114,7 +114,10 @@ The website does **not** call `GET /health`.
   record whose `id` differs from the requested one. `adapter.ts` maps:
   - `committeeName` to a known committee or a plain name;
   - `availability` to the panel state;
-  - `coverImageUrl` to `/media/events/{id}?v=…`.
+  - `coverImageUrl` to `/media/events/{id}?v=…`, plus a `srcSet` of the 300 px and 600 px copies
+    and the 1600 px cover when the version is a `.webp` (an optimized cover,
+    [`lib/core-api/images.ts`](../../lib/core-api/images.ts)); older covers have no copies and keep
+    Next's image optimizer.
 - **Projects.** `parsePublishedProjects` accepts only `{id, revision, content}` per record, a strict
   content schema, at most 30 per page and no duplicates. Any violation fails the whole response
   closed. The catalogue rejects inconsistent paging (`total`, `hasMore`).

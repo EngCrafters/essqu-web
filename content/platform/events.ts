@@ -73,7 +73,7 @@ export interface EventView {
   attended?: number
   schedule: ScheduleItem[]
   drawing: DrawingId
-  image?: Pick<MediaImage, 'src' | 'alt' | 'focus'>
+  image?: Pick<MediaImage, 'src' | 'alt' | 'focus' | 'srcSet'>
   featured?: boolean
 }
 

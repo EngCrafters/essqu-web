@@ -45,6 +45,10 @@ export interface ProjectMedia {
   src?: string
   /** Video poster frame. */
   poster?: string
+  /** A photo from Core: its copies by width, for cards (lib/core-api/images.ts). */
+  srcSet?: string
+  /** A photo from Core: its thumbnail, for the viewer's strip. */
+  thumb?: string
   width?: number
   height?: number
   alt?: Localized

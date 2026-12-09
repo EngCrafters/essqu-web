@@ -126,7 +126,8 @@ The browser console shows a CORS error. Other causes:
 
 - Event covers and published project images go through `/media/...` on the site. A 404 means Core
   answered 404 or Core is not configured. A 502 means Core sent a non-image or something larger
-  than 3 MiB. A 503 means Core or its storage is unavailable.
+  than 3 MiB. A 503 means Core or its storage is unavailable. A 502 for a WebP image means the
+  deployed website predates Core's image pipeline: deploy the website before Core (Core ADR 0044).
 - Private images (drafts, own photo) are fetched by the browser from Core with the member's
   token. Check CORS and that Core's storage buckets are configured
   (`SUPABASE_S3_*`; see Core's [storage reference](https://github.com/EngCrafters/engsoc-platform/blob/main/docs/reference/storage.md)).

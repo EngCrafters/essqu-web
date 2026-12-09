@@ -1,3 +1,5 @@
+import { IMAGE_TYPES } from './images'
+import { MAX_UPLOAD_BYTES, toReport, uploadProblem, type OptimizationReport } from './image-upload'
 import { DISCIPLINES } from '@/content/disciplines'
 import { SKILLS, type SkillId } from '@/content/platform/taxonomy'
 import type { DisciplineId } from '@/content/disciplines'
@@ -62,8 +64,9 @@ export type ProfileEdit = {
 }
 
 export const MAX_INTERESTS = 4
-export const MAX_PHOTO_BYTES = 3 * 1024 * 1024
-export const PHOTO_TYPES = ['image/jpeg', 'image/png'] as const
+/** A photo straight from a phone; Core optimizes it into a 512 px square WebP (Core ADR 0044). */
+export const MAX_PHOTO_BYTES = MAX_UPLOAD_BYTES
+export const PHOTO_TYPES = IMAGE_TYPES
 
 const DISCIPLINE_IDS: string[] = DISCIPLINES.map((d) => d.id)
 const CONTROL = /[\u0000-\u001f\u007f]/
@@ -221,13 +224,18 @@ export async function fetchOwnRegistrations(settings: MemberAuthSettings, base: 
   return mapped(await memberCall(settings, base, '/me/events'), toRegistrations)
 }
 
-/** A JPEG or PNG within the size limit; Core checks it again and re-encodes it. */
-export function photoProblem(file: { type: string; size: number }): 'invalid' | null {
-  return (PHOTO_TYPES as readonly string[]).includes(file.type) && file.size > 0 && file.size <= MAX_PHOTO_BYTES ? null : 'invalid'
-}
+/** A JPEG, PNG or WebP within the size limit; Core checks it again and optimizes it. */
+export const photoProblem = uploadProblem
 
-/** The photo's bytes as-is: Core reads the type, strips metadata and crops it. */
-export async function sendPhoto(settings: MemberAuthSettings, base: string, file: Blob | null): Promise<MemberResult<{ code: string }>> {
+/**
+ * The square the member chose (image-upload.ts): Core reads the type, strips metadata and makes the
+ * stored photo, and says what it became.
+ */
+export async function sendPhoto(
+  settings: MemberAuthSettings,
+  base: string,
+  file: Blob | null,
+): Promise<MemberResult<{ code: string; report: OptimizationReport | null }>> {
   try {
     const { data, error } = await memberAuthClient(settings).auth.getSession()
     if (error || !data.session) return { ok: false, code: 'SIGNED_OUT', status: 401 }
@@ -242,7 +250,7 @@ export async function sendPhoto(settings: MemberAuthSettings, base: string, file
     })
     const json = await response.json().catch(() => null)
     if (!response.ok) return { ok: false, status: response.status, code: json?.errors?.[0]?.code ?? json?.reason ?? 'UNAVAILABLE' }
-    return { ok: true, data: { code: 'SUCCESS' } }
+    return { ok: true, data: { code: 'SUCCESS', report: toReport(json?.data?.image) } }
   } catch {
     return { ok: false, code: 'UNAVAILABLE', status: 503 }
   }

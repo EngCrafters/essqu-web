@@ -209,7 +209,7 @@ export function EventsTimeline({ events, held, state, now = DEMO_NOW }: { events
               )}
             </span>
           </span>
-          <ItemMedia id={`tl-${e.slug}`} drawing={e.drawing} image={e.image ? { src: e.image.src, alt: '', focus: e.image.focus } : undefined} sizes="160px" className={styles.cardMedia} />
+          <ItemMedia id={`tl-${e.slug}`} drawing={e.drawing} image={e.image ? { src: e.image.src, srcSet: e.image.srcSet, alt: '', focus: e.image.focus } : undefined} sizes="160px" className={styles.cardMedia} />
         </Link>
       </li>
     )

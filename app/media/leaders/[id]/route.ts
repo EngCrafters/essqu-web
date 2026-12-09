@@ -1,4 +1,5 @@
 import { getRegistrationBaseUrl } from '@/lib/core-api/events.server'
+import { isImageType } from '@/lib/core-api/images'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -25,7 +26,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       await response.body?.cancel()
       return new Response(null, { status: response.status === 404 ? 404 : 503, headers: { 'cache-control': 'no-store' } })
     }
-    if (response.headers.get('content-type') !== 'image/jpeg' || Number(response.headers.get('content-length')) > 3 * 1024 * 1024) {
+    // A JPEG from before Core's image pipeline, or a WebP from it (Core ADR 0044).
+    const type = response.headers.get('content-type')
+    if (!isImageType(type) || Number(response.headers.get('content-length')) > 3 * 1024 * 1024) {
       await response.body?.cancel()
       return new Response(null, { status: 502 })
     }
@@ -33,7 +36,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     if (bytes.byteLength > 3 * 1024 * 1024) return new Response(null, { status: 502 })
     return new Response(bytes, {
       headers: {
-        'content-type': 'image/jpeg',
+        'content-type': type!,
         'cache-control': version ? 'public, max-age=300, s-maxage=300' : 'public, max-age=0, must-revalidate',
         'x-content-type-options': 'nosniff',
       },
