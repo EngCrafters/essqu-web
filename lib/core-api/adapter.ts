@@ -107,6 +107,7 @@ export function toEventView(event: CoreEvent): EventView {
     schedule: [],
     drawing: drawingFor(event.id),
     phoneRequired: event.phoneRequired ?? false,
+    ...(event.registrationForm ? { registrationForm: event.registrationForm } : {}),
     ...(event.coverImageUrl
       ? {
           image: coverImage(event.id, event.coverImageUrl, both(event.title)),

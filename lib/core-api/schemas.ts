@@ -28,6 +28,7 @@ const CONFLICT_REASONS: readonly CoreConflictReason[] = [
   'event-full',
   'registration-closed',
   'registration-available',
+  'form-required',
 ]
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -50,6 +51,12 @@ export function parseEvent(input: unknown): Parsed<CoreEvent> {
   if (typeof committeeName !== 'string') return { ok: false }
   if (typeof availability !== 'string' || !AVAILABILITY.includes(availability as CoreAvailability)) return { ok: false }
   if (input.phoneRequired !== undefined && typeof input.phoneRequired !== 'boolean') return { ok: false }
+  // Core ADR 0046. A malformed form reference is dropped, not fatal: the event still registers.
+  const form = input.registrationForm
+  const registrationForm =
+    typeof form === 'object' && form !== null && typeof (form as Record<string, unknown>).id === 'string' && UUID.test((form as { id: string }).id)
+      ? { id: (form as { id: string }).id.toLowerCase(), custom: (form as Record<string, unknown>).custom === true }
+      : undefined
   if (
     input.coverImageUrl !== undefined &&
     input.coverImageUrl !== null &&
@@ -69,6 +76,7 @@ export function parseEvent(input: unknown): Parsed<CoreEvent> {
       availability: availability as CoreAvailability,
       ...(input.phoneRequired !== undefined ? { phoneRequired: input.phoneRequired as boolean } : {}),
       ...(input.coverImageUrl !== undefined ? { coverImageUrl: input.coverImageUrl as string | null } : {}),
+      ...(registrationForm ? { registrationForm } : {}),
     },
   }
 }

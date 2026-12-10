@@ -18,6 +18,8 @@ lib/core-api/
   errors.ts            CoreErrorKind and retry rules
   types.ts             wire types for events, problems and registration
   registration.ts      browser: guest registration
+  forms.ts             registration forms (Core ADR 0046): parsing, browser registration, uploads, own registration
+  forms.server.ts      getCoreForm(), getCoreProjectForms(): API key, cached and tagged like events
   membership.ts        browser: membership application (category fields) and status token
   membership-options.ts          categories and institutions: types and validation (Core ADR 0025)
   membership-options.server.ts   getMembershipOptions(): cached 5 min (profile); getFreshMembershipOptions(): no-store (/register)
@@ -29,6 +31,8 @@ lib/core-api/
   projects-public.ts   public project snapshot → the site's Project model
   statistics.ts        published statistics (Core ADR 0039): validation, the strip's figures, the chart's years
   statistics.server.ts getPublicStatistics(): no-store (Core shares it at the edge for 30 s)
+lib/forms/
+  rules.ts             a copy of Core's lib/forms/structure.ts: structure, conditions, pages, answer checks
 lib/member-auth/
   config.server.ts     reads SUPABASE_URL and SUPABASE_ANON_KEY (validated)
   client.ts            browser Supabase client (implicit flow, custom storage), sign-up helper
@@ -64,6 +68,11 @@ allows no credentials.
 | `events.server.ts` `getCoreEvent`                                   | `GET /events/{eventId}`                        | One published event                                                   |
 | `app/media/events/[eventId]/route.ts`                               | `GET /events/{eventId}/image?v=…&size=…`       | Event cover bytes, or its `card` / `thumb` copy                       |
 | `registration.ts` `submitRegistration`                              | `POST /events/{eventId}/registrations`         | Guest registration                                                    |
+| `forms.server.ts` `getCoreForm` | `GET /forms/{formId}` | A published form (server side, API key): its questions, settings, state and context |
+| `forms.server.ts` `getCoreProjectForms` | `GET /projects/{projectId}/forms` | A published project's forms, for its page; none when Core can't be asked |
+| `forms.ts` `submitForm` | `POST /forms/{formId}/registrations`, or `POST /me/forms/{formId}/registrations` with a member token | Registration through a form: identity (guests only), intent, participation, answers, team |
+| `forms.ts` `uploadFormFile` | `POST /forms/{formId}/uploads` (multipart; member token optional) | A file answer, uploaded when chosen; its id is the answer |
+| `forms.ts` `fetchOwnRegistration`, `updateOwnAnswers`, `withdrawOwn` | `GET`, `PATCH`, `DELETE /me/forms/{formId}/registration` | The member's own registration: shown, edited, withdrawn when the form allows |
 | `membership-options.server.ts` `getMembershipOptions`, `getFreshMembershipOptions` | `GET /membership-options`       | Categories, institutions, consent version, `approval`, `accountActivation` and (Core ADR 0036) `committees` with their teams and registration settings; fresh for `/register`, five minutes for `/profile` |
 | `membership.ts` `submitMembershipApplication`                       | `POST /membership-applications`                | Membership application (text fields only; no ID, no card), with an optional `committee` and `team` (Core ADR 0036); 201 `status` is `approved` under Core's automatic policy; 422 `closed` when the committee or team stopped accepting registrations |
 | `membership.ts` `setUpImmediateAccount`                             | `POST /membership-applications/account`        | Immediate account activation (Core ADR 0030): one-time sign-in token  |
