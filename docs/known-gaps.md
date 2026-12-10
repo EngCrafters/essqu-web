@@ -20,6 +20,7 @@ Nothing here was fixed as part of the documentation task. Each item says how it 
 | 11  | **A form's state on the page can be stale.** `GET /forms/{id}` is cached like events (and Core sends `s-maxage=15`), so "open", "full" or the waitlist offer may lag; Core decides again on every submission and the page follows its answer. | Source: `lib/core-api/forms.server.ts`, `client.server.ts`. |
 | 12  | **`lib/forms/rules.ts` is a copy of Core's `lib/forms/structure.ts`.** A rule changed in Core and not here makes the website accept or refuse an answer that Core then treats differently (Core stays the authority). `tests/forms/rules.test.ts` holds Core's cases. | Source: both files. |
 | 13  | **A project page hides its forms when Core can't be asked**: `getCoreProjectForms` returns an empty list on any failure. | Source: `lib/core-api/forms.server.ts`. |
+| 14  | **Form check-in and form registrations on the profile need Core's migration 0058** (Core ADR 0047, on staging since 2026-12-10; neither application deployed with it). With an older Core the check-in page says the activity isn't taking attendance and the profile lists events only. | Source: `lib/core-api/member-profile.ts`, `member-events.ts`. |
 
 ## Documentation inconsistencies
 

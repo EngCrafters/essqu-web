@@ -159,6 +159,13 @@ const en = {
       status: { confirmed: 'Registered', waitlisted: 'Waitlisted', attended: 'Attended' },
       checkedIn: (date: string) => `Checked in ${date}`,
     },
+    forms: {
+      title: 'My registrations',
+      untitled: 'Registration',
+      registered: (date: string) => `Registered ${date}`,
+      checkIn: 'Confirm attendance',
+      status: { pending: 'Awaiting review', confirmed: 'Accepted', waitlisted: 'Waitlisted', rejected: 'Not accepted', attended: 'Attended', completed: 'Completed' },
+    },
     projects: {
       title: 'My projects',
       empty: 'You have not started a project yet.',
@@ -488,6 +495,13 @@ const ar: MemberProfileCopy = {
       past: 'السابقة',
       status: { confirmed: 'مسجّل', waitlisted: 'قائمة الانتظار', attended: 'حضر' },
       checkedIn: (date: string) => `أكّد الحضور ${date}`,
+    },
+    forms: {
+      title: 'تسجيلاتي',
+      untitled: 'تسجيل',
+      registered: (date: string) => `سجّلت في ${date}`,
+      checkIn: 'تأكيد الحضور',
+      status: { pending: 'قيد المراجعة', confirmed: 'مقبول', waitlisted: 'قائمة الانتظار', rejected: 'غير مقبول', attended: 'حضر', completed: 'مكتمل' },
     },
     projects: {
       title: 'مشاريعي',

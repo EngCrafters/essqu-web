@@ -15,6 +15,8 @@ import {
   uploadFormFile,
   withdrawOwn,
 } from '@/lib/core-api/forms'
+import { attendancePath } from '@/lib/core-api/member-events'
+import { toFormRegistrations } from '@/lib/core-api/member-profile'
 import { parseEvent, parseProblem } from '@/lib/core-api/schemas'
 import { safeMemberReturn } from '@/lib/member-auth/return-path'
 import { coreEvent, fakeFetch, json, problem } from '../support/core'
@@ -63,6 +65,46 @@ describe('reading forms', () => {
     assert.deepEqual(form.state.closesAt, '2030-01-01T10:00:00+00:00')
     assert.equal(form.structure.items.length, 2)
     assert.deepEqual(formTitle(form), { en: 'Hackathon', ar: 'هاكاثون' })
+  })
+
+  it('reads the activity and the attendance switch, and a Core that sends neither (ADR 0047)', () => {
+    const form = parsePublicForm(
+      publicForm({ activity: { startsAt: '2030-02-01T10:00:00Z', endsAt: '2030-02-01T12:00:00Z', location: ' Hall B ' }, attendance: true }),
+    )
+    assert.deepEqual(form?.activity, { startsAt: '2030-02-01T10:00:00Z', endsAt: '2030-02-01T12:00:00Z', location: 'Hall B' })
+    assert.equal(form?.attendance, true)
+    const older = parsePublicForm(publicForm())
+    assert.equal(older?.activity, null)
+    assert.equal(older?.attendance, false)
+    // Core repeats the start as the end when there is none; a malformed date is left out.
+    const single = parsePublicForm(publicForm({ activity: { startsAt: '2030-02-01T10:00:00Z', endsAt: '2030-02-01T10:00:00Z', location: 5 } }))
+    assert.deepEqual(single?.activity, { startsAt: '2030-02-01T10:00:00Z', endsAt: null, location: null })
+    assert.equal(parsePublicForm(publicForm({ activity: { startsAt: 'soon' } }))?.activity?.startsAt, null)
+  })
+
+  it('lists the member’s own form registrations, dropping any malformed one (ADR 0047)', () => {
+    const row = {
+      formId: FORM,
+      title: { en: 'Hackathon', ar: null },
+      activity: { startsAt: null, endsAt: null, location: null },
+      status: 'pending',
+      attended: false,
+      checkedInAt: null,
+      completedAt: null,
+      registeredAt: '2030-01-01T10:00:00Z',
+      attendance: true,
+    }
+    const rows = toFormRegistrations({ registrations: [row, { ...row, formId: '../x' }, { ...row, status: 'withdrawn' }, { ...row, registeredAt: 'x' }, null] })
+    assert.equal(rows?.length, 1)
+    assert.deepEqual(rows?.[0], { ...row, title: { en: 'Hackathon' } })
+    assert.equal(toFormRegistrations({}), null)
+  })
+
+  it('checks in at the event’s or the form’s own endpoint, and returns there after signing in', () => {
+    assert.equal(attendancePath({ kind: 'event', id: EVENT }), `/me/events/${EVENT}/attendance`)
+    assert.equal(attendancePath({ kind: 'form', id: FORM }), `/me/forms/${FORM}/attendance`)
+    assert.equal(safeMemberReturn(`/forms/${FORM}/attendance`), `/forms/${FORM}/attendance`)
+    for (const bad of [`/forms/${FORM}/attendance?x=1`, `/forms/${FORM}/other`, `//forms/${FORM}/attendance`]) assert.equal(safeMemberReturn(bad), null)
   })
 
   it('refuses a form it couldn’t render safely', () => {

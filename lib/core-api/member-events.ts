@@ -4,7 +4,8 @@ import { fetchOwnMembership } from '@/lib/member-auth/membership'
 export type MemberProfile = { name: string; email: string; phone: string | null }
 export type MemberEvent = {
   profile: MemberProfile
-  registration: { status: 'confirmed' | 'waitlisted'; attended: boolean; checkedInAt: string | null; walkIn?: boolean } | null
+  /** `pending` (Core ADR 0047): a form's registration the organizers haven't accepted yet. */
+  registration: { status: 'confirmed' | 'waitlisted' | 'pending'; attended: boolean; checkedInAt: string | null; walkIn?: boolean } | null
   /** True only while the session is live. */
   checkinOpen: boolean
   closesAt: string | null
@@ -76,10 +77,17 @@ export function isMemberProfile(value: unknown): value is MemberProfile {
   return typeof v.name === 'string' && typeof v.email === 'string' && (v.phone === null || typeof v.phone === 'string')
 }
 
+/** What a member checks in to: an event, or a registration form without one (Core ADR 0047). */
+export type AttendanceScope = { kind: 'event' | 'form'; id: string }
+/** Core's attendance endpoint for a scope; both answer the same way. */
+export const attendancePath = (scope: AttendanceScope) => `/me/${scope.kind === 'form' ? 'forms' : 'events'}/${scope.id}/attendance`
+
+export const fetchMemberEvent = (settings: MemberAuthSettings, base: string, eventId: string) => fetchMemberAttendance(settings, base, { kind: 'event', id: eventId })
+
 /** Complete only the existing 0027 activation path when an approval happened
  * during a long-lived session. Missing membership infrastructure fails closed. */
-export async function fetchMemberEvent(settings: MemberAuthSettings, base: string, eventId: string): Promise<MemberResult<MemberEvent>> {
-  const path = `/me/events/${eventId}/attendance`
+export async function fetchMemberAttendance(settings: MemberAuthSettings, base: string, scope: AttendanceScope): Promise<MemberResult<MemberEvent>> {
+  const path = attendancePath(scope)
   const result = await memberCall<MemberEvent>(settings, base, path)
   if (result.ok || result.status !== 403 || result.code !== 'MEMBER_REQUIRED') return result
   try {

@@ -371,8 +371,13 @@ language completes a text field.
 6. Only an explicit button press sends `POST /me/events/{id}/attendance {challenge}`. Loading the
    page never records attendance.
 7. Core answers with `checkedInAt` and `walkIn`, or `NOT_REGISTERED`, `WAITLISTED`,
+   `PENDING_REVIEW` (the organizers have not accepted the registration yet),
    `CHECKIN_CLOSED`, `CHECKIN_PAUSED`, `CHECKIN_NOT_STARTED`, `CHALLENGE_EXPIRED` or
    `INVALID_CHALLENGE`. Repeating the request returns the original time.
+8. A registration form without an event (Core ADR 0047) checks in the same way at
+   `/forms/{id}/attendance`, with `GET` and `POST /me/forms/{id}/attendance` and the form’s own date
+   and place. The form’s page links to it while the form takes attendance, and so does the member’s
+   profile (“My registrations”) until they have checked in.
 
 ### Check-in pass
 

@@ -48,6 +48,6 @@ export function siteHeaders(env: Env): HeaderRule[] {
   ]
   return [
     { source: '/:path*', headers: site },
-    ...['/login', '/forgot-password', '/reset-password', '/events/:slug/attendance', '/projects/submit', '/profile'].map((source) => ({ source, headers: private_ })),
+    ...['/login', '/forgot-password', '/reset-password', '/events/:slug/attendance', '/forms/:id/attendance', '/projects/submit', '/profile'].map((source) => ({ source, headers: private_ })),
   ]
 }

@@ -21,6 +21,7 @@ it is `coming-soon`, the page renders `ComingSoon` instead of its content.
 | `/events/[slug]`                      | `app/(platform)/events/[slug]/page.tsx`                                          | `events`       | Everyone; member registration needs sign-in and an active membership      | Core: `GET /events/{id}` plus the cached list for related events, and `GET /forms/{id}` when the event's form asks more (Core ADR 0046; rendered on the page). `slug` is Core's event UUID.      | Live                                           |
 | `/events/[slug]/attendance`           | `app/(platform)/events/[slug]/attendance/page.tsx`                               | `events`       | Signed-in member with a confirmed registration (enforced by Core)         | Core: `GET /events/{id}`; browser: `GET` and `POST /me/events/{id}/attendance`                      | Live; `noindex`, `no-referrer`                 |
 | `/forms/[id]` | `app/(platform)/forms/[id]/page.tsx` | none | Everyone; members-only forms need sign-in and an active membership (enforced by Core) | Core: `GET /forms/{id}` (`getCoreForm`); browser: the form routes in [Core API consumption](core-api-consumption.md#endpoints-the-website-calls). `id` is Core's form UUID | Live (Core ADR 0046); not found for drafts, archived forms and forms of non-public events |
+| `/forms/[id]/attendance` | `app/(platform)/forms/[id]/attendance/page.tsx` | none | Signed-in member (enforced by Core) | Core: `GET /forms/{id}`; browser: `GET` and `POST /me/forms/{id}/attendance`. A form without an event (Core ADR 0047); an event's form redirects to `/events/{id}/attendance` |
 | `/projects`                           | `app/(platform)/projects/page.tsx`                                               | `projects`     | Everyone                                                                  | Core: `GET /projects?offset=…`, 30 per page, every page read                                        | Live                                           |
 | `/projects/[slug]`                    | `app/(platform)/projects/[slug]/page.tsx`                                        | `projects`     | Everyone                                                                  | Core: `GET /projects/{id}`. `slug` is Core's project UUID.                                          | Live                                           |
 | `/projects/submit`                    | `app/(platform)/projects/submit/page.tsx`                                        | `projects`     | Signed-in, email-confirmed member with status `member` (enforced by Core) | Browser: `/me/projects*`, `/projects/{id}/media/{m}`                                                | Live; `noindex`, `no-referrer`                 |
@@ -47,7 +48,7 @@ Notes:
 - **Unavailable versus not found.** When Core cannot be reached, event and project pages show an
   error state with a retry link instead of a 404.
 - **Return paths after sign-in.** `/login?next=` accepts only `/profile`, `/projects/submit`,
-  `/events/{uuid}` and `/events/{uuid}/attendance`
+  `/events/{uuid}`, `/forms/{uuid}` and the `/attendance` page of each
   ([`lib/member-auth/return-path.ts`](../../lib/member-auth/return-path.ts)). Anything else is
   ignored.
 - **Preview states.** Listings accept `?state=loading|empty|error` for design review.

@@ -12,6 +12,8 @@ import { isDate, MAX_FILE_BYTES, structureValid, type Answers, type FileKind, ty
  *   GET    /me/forms/{id}/registration    the member's own registration
  *   PATCH  /me/forms/{id}/registration    the member edits their answers, when the form allows it
  *   DELETE /me/forms/{id}/registration    the member withdraws, when the form allows it
+ *   GET    /me/forms                      the member's registrations in forms without an event
+ *   GET, POST /me/forms/{id}/attendance   the member's check-in (ADR 0047; see member-events.ts)
  *
  * Browser calls carry no cookie and no API key; a member's calls carry their Supabase access token.
  * Core and its database decide every rule (state, capacity, duplicates, answers, teams, files); this
@@ -39,6 +41,9 @@ export type FormState = {
   phoneMode: PhoneMode
 }
 
+/** When and where a form's activity takes place (Core ADR 0047); an event's form has the event's. */
+export type FormActivity = { startsAt: string | null; endsAt: string | null; location: string | null }
+
 export type PublicForm = {
   id: string
   title: Text
@@ -57,6 +62,10 @@ export type PublicForm = {
   state: FormState
   version: number
   structure: Structure
+  /** Null from a Core before ADR 0047. */
+  activity: FormActivity | null
+  /** Whether the form takes attendance. */
+  attendance: boolean
 }
 
 export type ProjectFormLink = { id: string; title: Text; status: 'published' | 'closed'; open: boolean; closesAt: string | null }
@@ -119,6 +128,16 @@ function parseState(v: unknown): FormState | null {
   return { open: v.open, reason: typeof v.reason === 'string' ? v.reason : null, full: v.full, waitlistAvailable: v.waitlistAvailable, opensAt, closesAt, phoneMode: v.phoneMode }
 }
 
+/** An activity; anything missing or malformed is left out, never shown wrong. */
+export function parseActivity(v: unknown): FormActivity | null {
+  if (!isRecord(v)) return null
+  return {
+    startsAt: isTime(v.startsAt) ? v.startsAt : null,
+    endsAt: isTime(v.endsAt) && v.endsAt !== v.startsAt ? v.endsAt : null,
+    location: typeof v.location === 'string' && v.location.trim() ? v.location.trim() : null,
+  }
+}
+
 /** GET /forms/{id}: `{ data: PublicForm }`. A form this site can't render safely is not rendered. */
 export function parsePublicForm(input: unknown): PublicForm | null {
   if (!isRecord(input) || !isRecord(input.data)) return null
@@ -163,6 +182,8 @@ export function parsePublicForm(input: unknown): PublicForm | null {
     state,
     version: f.version as number,
     structure: f.structure,
+    activity: parseActivity(f.activity),
+    attendance: f.attendance === true,
   }
 }
 

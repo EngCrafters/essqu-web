@@ -86,6 +86,24 @@ export default async function FormPage({ params }: { params: Promise<{ id: strin
           <FormText text={title} lang={locale} as="h1" className={styles.title} />
           <FormText text={form.description} lang={locale} as="p" className={styles.lead} />
           <dl className={styles.facts}>
+            {context.kind !== 'event' && form.activity?.startsAt && (
+              <div>
+                <dt>{copy.activityStarts}</dt>
+                <dd>{formatMoment(form.activity.startsAt, intl)}</dd>
+              </div>
+            )}
+            {context.kind !== 'event' && form.activity?.endsAt && (
+              <div>
+                <dt>{copy.activityEnds}</dt>
+                <dd>{formatMoment(form.activity.endsAt, intl)}</dd>
+              </div>
+            )}
+            {context.kind !== 'event' && form.activity?.location && (
+              <div>
+                <dt>{copy.activityLocation}</dt>
+                <dd dir="auto">{form.activity.location}</dd>
+              </div>
+            )}
             {form.state.opensAt && (
               <div>
                 <dt>{copy.opens}</dt>
@@ -109,6 +127,14 @@ export default async function FormPage({ params }: { params: Promise<{ id: strin
             <p className={styles.context}>
               <Link href={routes.event(context.eventId)} className="btn btn--quiet btn--compact">
                 {copy.viewEvent}
+                <IconArrowRight className="btn__arrow" />
+              </Link>
+            </p>
+          )}
+          {context.kind !== 'event' && form.attendance && (
+            <p className={styles.context}>
+              <Link href={routes.formAttendance(form.id)} className="btn btn--quiet btn--compact">
+                {copy.attendance}
                 <IconArrowRight className="btn__arrow" />
               </Link>
             </p>

@@ -547,8 +547,10 @@ function CoreRegistration({
                     setFailure(noMember ? copy.noMemberProfile : copy.profileUnavailable)
                     return
                   }
-                  if (data.data.registration) {
-                    setResult(data.data.registration.status)
+                  // An event answers with a seat or a waitlist place only, never a pending review.
+                  const own = data.data.registration
+                  if (own && own.status !== 'pending') {
+                    setResult(own.status)
                     setOpen(false)
                     return
                   }
