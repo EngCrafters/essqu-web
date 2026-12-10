@@ -48,6 +48,16 @@ export const eventManagement = {
     passMemberOnly: 'Check-in passes are for members with an active membership.',
     passAlt: 'Check-in pass QR code',
     passRefreshes: 'Refreshes automatically every minute.',
+    pendingReview: 'The organizers haven’t accepted your registration yet. Ask them at the door.',
+    /** A registration form without an event (Core ADR 0047): the words that name an event. */
+    forForm: {
+      lead: 'Check the activity and your registration, then confirm that you are attending.',
+      notRegistered: 'You’re not registered for this activity as a member.',
+      invalid: 'This QR is invalid or has been replaced. Scan the live QR the organizers are showing.',
+      expired: 'This QR has expired. Scan the live QR the organizers are showing.',
+      eventLink: 'View registration',
+      notTaken: 'This activity isn’t taking attendance.',
+    },
   },
   ar: {
     checking: 'جارٍ تحميل ملف عضويتك…',
@@ -98,5 +108,15 @@ export const eventManagement = {
     passMemberOnly: 'بطاقة تسجيل الحضور متاحة للأعضاء ذوي العضوية الفعّالة.',
     passAlt: 'رمز QR لبطاقة تسجيل الحضور',
     passRefreshes: 'تتحدث تلقائيًا كل دقيقة.',
+    pendingReview: 'لم يقبل المنظمون تسجيلك بعد. راجعهم عند الدخول.',
+    forForm: {
+      lead: 'تحقق من النشاط وتسجيلك، ثم أكّد حضورك.',
+      notRegistered: 'لست مسجّلًا في هذا النشاط بصفتك عضوًا.',
+      invalid: 'هذا الرمز غير صالح أو تم استبداله. امسح الرمز المباشر المعروض لدى المنظمين.',
+      expired: 'انتهت صلاحية الرمز. امسح الرمز المباشر المعروض لدى المنظمين.',
+      openReady: 'الحضور مفتوح: يمكن لأي عضو في الجماعة مسجّل الدخول تسجيل حضوره. إن لم تكن مسجلًا في النشاط يُسجَّل حضورك دون تسجيل مسبق.',
+      eventLink: 'عرض التسجيل',
+      notTaken: 'هذا النشاط لا يسجّل الحضور.',
+    },
   },
 } as const

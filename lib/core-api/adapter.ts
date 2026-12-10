@@ -3,6 +3,7 @@ import type { HomeEvent } from '@/content/events'
 import type { EventView } from '@/content/platform/events'
 import { COMMITTEES } from '@/content/structure'
 import type { Localized } from '@/lib/i18n'
+import { imageSrcSet, STORED_LONGEST } from './images'
 import type { CoreEvent } from './types'
 import { descriptionTokens, plainDescription } from '@/lib/event-description'
 
@@ -106,15 +107,24 @@ export function toEventView(event: CoreEvent): EventView {
     schedule: [],
     drawing: drawingFor(event.id),
     phoneRequired: event.phoneRequired ?? false,
+    ...(event.registrationForm ? { registrationForm: event.registrationForm } : {}),
     ...(event.coverImageUrl
       ? {
-          image: {
-            src: `/media/events/${event.id}${event.coverImageUrl.includes('?') ? event.coverImageUrl.slice(event.coverImageUrl.indexOf('?')) : ''}`,
-            alt: both(event.title),
-          },
+          image: coverImage(event.id, event.coverImageUrl, both(event.title)),
         }
       : {}),
   }
+}
+
+/**
+ * An event's cover through this site's proxy. A cover from Core's image pipeline (a WebP version)
+ * has a card and a thumbnail beside it, offered by width; an older cover is resized by Next.
+ */
+function coverImage(eventId: string, coverImageUrl: string, alt: Localized) {
+  const query = coverImageUrl.includes('?') ? coverImageUrl.slice(coverImageUrl.indexOf('?')) : ''
+  const src = `/media/events/${eventId}${query}`
+  const version = new URLSearchParams(query).get('v') ?? ''
+  return version.endsWith('.webp') ? { src, alt, srcSet: imageSrcSet(src, STORED_LONGEST.event) } : { src, alt }
 }
 
 /** The committee's name as shown: the site's bilingual name for one it lists, otherwise Core's. */
@@ -137,10 +147,7 @@ export function toHomeEvent(event: CoreEvent): HomeEvent {
     drawing: drawingFor(event.id),
     ...(event.coverImageUrl
       ? {
-          image: {
-            src: `/media/events/${event.id}${event.coverImageUrl.includes('?') ? event.coverImageUrl.slice(event.coverImageUrl.indexOf('?')) : ''}`,
-            alt: both(event.title),
-          },
+          image: coverImage(event.id, event.coverImageUrl, both(event.title)),
         }
       : {}),
     ...(organiser ? { organiser } : {}),

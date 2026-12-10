@@ -25,6 +25,8 @@ export interface CoreEvent {
   availability: CoreAvailability
   coverImageUrl?: string | null
   phoneRequired?: boolean
+  /** Core ADR 0046: the event's registration form; `custom` when it asks more than name and email. */
+  registrationForm?: { id: string; custom: boolean }
 }
 
 /** `components/schemas/EventList`. Pages hold at most 20 events; pass `nextCursor` back verbatim. */
@@ -50,7 +52,14 @@ export type CoreProblemCode =
  * `components/schemas/Problem` `reason`: an optional, stable detail Core adds to a registration
  * 409 (`code` stays `conflict`). Older Core deployments omit it; an unknown one is ignored.
  */
-export type CoreConflictReason = 'already-registered' | 'already-waitlisted' | 'event-full' | 'registration-closed' | 'registration-available'
+export type CoreConflictReason =
+  | 'already-registered'
+  | 'already-waitlisted'
+  | 'event-full'
+  | 'registration-closed'
+  | 'registration-available'
+  /** Core ADR 0046: the event's form asks more than name and email; register through the form. */
+  | 'form-required'
 
 /** RFC 9457 problem details. `type` and `requestId` are never shown to visitors. */
 export interface CoreProblem {

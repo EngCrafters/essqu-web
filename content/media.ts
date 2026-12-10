@@ -9,6 +9,8 @@ export interface MediaImage {
   height: number
   /** CSS object-position that keeps the subject in frame when the photo is cropped. */
   focus?: string
+  /** Core's pre-made copies by width (lib/core-api/images.ts), so lists never load the full image. */
+  srcSet?: string
 }
 
 /** A society photograph shown with a caption naming the occasion, as its file names it. */

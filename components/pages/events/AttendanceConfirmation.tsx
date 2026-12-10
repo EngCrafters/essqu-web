@@ -2,25 +2,30 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useI18n } from '@/components/i18n/I18nProvider'
-import { memberCall, fetchMemberEvent, isMemberProfile, type MemberEvent } from '@/lib/core-api/member-events'
+import { attendancePath, fetchMemberAttendance, memberCall, isMemberProfile, type MemberEvent } from '@/lib/core-api/member-events'
 import type { MemberAuthSettings } from '@/lib/member-auth/client'
 import { eventManagement } from '@/lib/i18n/dictionaries/pages/event-management'
 import { eventDateParts } from '@/lib/format'
-import type { EventView } from '@/content/platform/events'
+import { routes } from '@/lib/routes'
 import { MemberPass } from './MemberPass'
 import styles from './Events.module.css'
 
+/** What the visitor checks in to: an event, or a registration form without one (Core ADR 0047). */
+export type AttendanceSubject = { kind: 'event' | 'form'; id: string; title: string; start: string | null; location: string | null }
+
 export function AttendanceConfirmation({
-  event,
+  subject,
   authSettings,
   baseUrl,
 }: {
-  event: EventView
+  subject: AttendanceSubject
   authSettings: MemberAuthSettings | null
   baseUrl: string | null
 }) {
-  const { locale, l, intl } = useI18n()
-  const c = eventManagement[locale]
+  const { locale, intl } = useI18n()
+  const { kind, id } = subject
+  const base = eventManagement[locale]
+  const c = kind === 'form' ? { ...base, ...base.forForm } : base
   const [data, setData] = useState<MemberEvent | null>(null)
   const [problem, setProblem] = useState('')
   const [loading, setLoading] = useState(true)
@@ -30,8 +35,9 @@ export function AttendanceConfirmation({
   const [showPass, setShowPass] = useState(false)
   const [challenge, setChallenge] = useState('')
   const inFlight = useRef(false)
-  const storageKey = `essqu-attendance:${event.slug}`
-  const returnPath = `/events/${event.slug}/attendance`
+  const storageKey = `essqu-attendance:${id}`
+  const page = kind === 'form' ? routes.form(id) : routes.event(id)
+  const returnPath = `${page}/attendance`
   const signIn = useCallback(() => window.location.replace(`/login?next=${encodeURIComponent(returnPath)}`), [returnPath])
   const message = (code: string) => {
     if (code === 'CHECKIN_CLOSED') return c.closed
@@ -41,6 +47,8 @@ export function AttendanceConfirmation({
     if (code === 'INVALID_CHALLENGE') return c.invalid
     if (code === 'NOT_REGISTERED') return c.notRegistered
     if (code === 'WAITLISTED') return c.waitlisted
+    if (code === 'PENDING_REVIEW') return c.pendingReview
+    if (kind === 'form' && code === 'NOT_FOUND') return base.forForm.notTaken
     if (code === 'MEMBER_REQUIRED' || code === 'EMAIL_UNCONFIRMED') return c.memberRequired
     return c.unavailable
   }
@@ -52,7 +60,7 @@ export function AttendanceConfirmation({
     }
     setLoading(true)
     setProblem('')
-    const result = await fetchMemberEvent(authSettings, baseUrl, event.slug)
+    const result = await fetchMemberAttendance(authSettings, baseUrl, { kind, id })
     if (!result.ok) {
       if (result.status === 401) {
         signIn()
@@ -65,7 +73,7 @@ export function AttendanceConfirmation({
     if (
       !isMemberProfile(result.data.profile) ||
       typeof result.data.checkinOpen !== 'boolean' ||
-      (result.data.registration !== null && !['confirmed', 'waitlisted'].includes(result.data.registration?.status))
+      (result.data.registration !== null && !['confirmed', 'waitlisted', 'pending'].includes(result.data.registration?.status))
     ) {
       setProblem('UNAVAILABLE')
       setLoading(false)
@@ -73,7 +81,7 @@ export function AttendanceConfirmation({
     }
     setData(result.data)
     setLoading(false)
-  }, [authSettings, baseUrl, event.slug, signIn])
+  }, [authSettings, baseUrl, kind, id, signIn])
 
   useEffect(() => {
     // The challenge is public and short-lived, never a login token. Fragments
@@ -106,7 +114,7 @@ export function AttendanceConfirmation({
     setPending(true)
     setProblem('')
     try {
-      const result = await memberCall<{ checkedInAt: string; walkIn?: boolean }>(authSettings, baseUrl, `/me/events/${event.slug}/attendance`, 'POST', {
+      const result = await memberCall<{ checkedInAt: string; walkIn?: boolean }>(authSettings, baseUrl, attendancePath({ kind, id }), 'POST', {
         challenge,
       })
       if (!result.ok) {
@@ -138,40 +146,46 @@ export function AttendanceConfirmation({
   // ADR 0032: open attendance admits any signed-in member; an older Core sends no mode.
   const open = data?.mode === 'open'
   const registered = data?.registration?.status === 'confirmed'
-  const eligible = registered || open
+  // A registration awaiting review is neither a seat nor a walk-in (Core ADR 0047).
+  const awaiting = data?.registration?.status === 'pending'
+  const eligible = registered || (open && !awaiting)
   const state = data?.checkinState ?? (data?.checkinOpen ? 'live' : 'closed')
   const statusText = attended
     ? c.already
-    : !open && !data?.registration
-      ? c.notRegistered
-      : !eligible
-        ? c.waitlisted
-        : state === 'paused'
-          ? c.paused
-          : state === 'scheduled'
-            ? c.notStarted
-            : !data?.checkinOpen
-              ? c.closed
-              : !challenge
-                ? c.missing
-                : registered
-                  ? c.confirmed
-                  : c.openReady
+    : awaiting
+      ? c.pendingReview
+      : !open && !data?.registration
+        ? c.notRegistered
+        : !eligible
+          ? c.waitlisted
+          : state === 'paused'
+            ? c.paused
+            : state === 'scheduled'
+              ? c.notStarted
+              : !data?.checkinOpen
+                ? c.closed
+                : !challenge
+                  ? c.missing
+                  : registered
+                    ? c.confirmed
+                    : c.openReady
   return (
     <div className={styles.panel} style={{ maxWidth: '46rem', margin: '0 auto' }} aria-busy={loading || pending}>
-      <h2 className={styles.blockTitle}>{l(event.title)}</h2>
+      <h2 className={styles.blockTitle}>{subject.title}</h2>
       <dl className={styles.meta}>
-        <div>
-          <dt>{locale === 'ar' ? 'التاريخ والوقت' : 'Date and time'}</dt>
-          <dd>
-            {eventDateParts(event.start, intl).long} ·{' '}
-            {new Intl.DateTimeFormat(intl, { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Muscat' }).format(new Date(event.start))} (UTC+04:00)
-          </dd>
-        </div>
-        {event.location && (
+        {subject.start && (
+          <div>
+            <dt>{locale === 'ar' ? 'التاريخ والوقت' : 'Date and time'}</dt>
+            <dd>
+              {eventDateParts(subject.start, intl).long} ·{' '}
+              {new Intl.DateTimeFormat(intl, { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Muscat' }).format(new Date(subject.start))} (UTC+04:00)
+            </dd>
+          </div>
+        )}
+        {subject.location && (
           <div>
             <dt>{locale === 'ar' ? 'المكان' : 'Location'}</dt>
-            <dd>{l(event.location)}</dd>
+            <dd dir="auto">{subject.location}</dd>
           </div>
         )}
         {data && (
@@ -226,7 +240,7 @@ export function AttendanceConfirmation({
             {showPass ? c.passHide : c.passShow}
           </button>
         )}
-        <Link href={`/events/${event.slug}`} className="btn btn--quiet">
+        <Link href={page} className="btn btn--quiet">
           {c.eventLink}
         </Link>
       </div>

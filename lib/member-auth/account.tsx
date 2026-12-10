@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { isImageType } from '@/lib/core-api/images'
 import { memberAuthClient, type MemberAuthSettings } from './client'
 import { fetchOwnMembership } from './membership'
 
@@ -127,7 +128,7 @@ export function createAccountStore(settings: MemberAuthSettings | null, coreBase
         cache: 'no-store',
         signal: AbortSignal.timeout(10_000),
       })
-        .then((r) => (r.ok && r.headers.get('content-type') === 'image/jpeg' ? r.blob() : null))
+        .then((r) => (r.ok && isImageType(r.headers.get('content-type')) ? r.blob() : null))
         .catch(() => null)
       if (mine !== generation) return
       url = blob ? URL.createObjectURL(blob) : null

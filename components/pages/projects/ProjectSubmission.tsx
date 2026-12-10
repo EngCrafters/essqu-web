@@ -16,6 +16,8 @@ import {
   type ProjectRecord,
 } from '@/lib/core-api/member-projects'
 import { memberCall } from '@/lib/core-api/member-events'
+import { IMAGE_TYPES, STORED_LONGEST } from '@/lib/core-api/images'
+import { describeReport, prepareUpload, uploadProblem, type OptimizationReport } from '@/lib/core-api/image-upload'
 import { memberAuthClient, type MemberAuthSettings } from '@/lib/member-auth/client'
 import styles from './ProjectSubmission.module.css'
 
@@ -129,7 +131,8 @@ function ImagePreview({ settings, base, project, media }: { settings: MemberAuth
     let active = true
     let objectUrl = ''
     const controller = new AbortController()
-    projectImageRequest(settings, base, project, media, undefined, controller.signal).then((result) => {
+    // The card copy: enough for this preview, a fraction of the image's size.
+    projectImageRequest(settings, base, project, media, undefined, controller.signal, 'card').then((result) => {
       if (!active) return
       if (result.ok && result.data instanceof Blob) {
         objectUrl = URL.createObjectURL(result.data)
@@ -166,6 +169,8 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
   const [section, setSection] = useState(0)
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState('')
+  // What Core's image pipeline made of the last uploaded image: the photo as chosen, and as kept.
+  const [imageReport, setImageReport] = useState<OptimizationReport | null>(null)
   const [problem, setProblem] = useState('')
   const [conflict, setConflict] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
@@ -487,7 +492,7 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
   const upload = async (input: HTMLInputElement) => {
     const file = input.files?.[0]
     if (!file || !authSettings || !baseUrl || !record || busy.current || disabled) return
-    if (!['image/jpeg', 'image/png'].includes(file.type) || !file.size || file.size > 3 * 1024 * 1024) {
+    if (uploadProblem(file)) {
       setProblem('VALIDATION_ERROR')
       input.value = ''
       return
@@ -495,9 +500,16 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
     busy.current = true
     setPending(true)
     setProblem('')
+    setImageReport(null)
     const epoch = authEpoch.current
     try {
-      const result = await projectImageRequest(authSettings, baseUrl, record.id, undefined, file)
+      // A photo too large to send is drawn smaller first; Core checks and optimizes what arrives.
+      const prepared = await prepareUpload(file, STORED_LONGEST.project)
+      if (!prepared) {
+        setProblem('VALIDATION_ERROR')
+        return
+      }
+      const result = await projectImageRequest(authSettings, baseUrl, record.id, undefined, prepared.file)
       if (epoch !== authEpoch.current) return
       if (!result.ok) {
         setProblem(result.code)
@@ -507,7 +519,8 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
         setProblem('UNAVAILABLE')
         return
       }
-      const id = result.data.id
+      const { id, report } = result.data
+      setImageReport(report && { source: prepared.source ?? report.source, stored: report.stored })
       setRecord((previous) => (previous ? { ...previous, media: [...previous.media, { id }] } : previous))
       setContent((previous) => ({ ...previous, mediaIds: previous.mediaIds.length < 6 ? [...previous.mediaIds, id] : previous.mediaIds }))
       setNotice('image')
@@ -733,10 +746,16 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
                     ? words('Draft saved.', 'حُفظت المسودة.')
                     : notice === 'image'
                       ? words(
-                          'Image uploaded. Select up to six gallery images and save your draft to keep the selection.',
-                          'رُفعت الصورة. اختر حتى ست صور للمعرض واحفظ المسودة للاحتفاظ باختيارك.',
+                          'Image optimized and uploaded. Select up to six gallery images and save your draft to keep the selection.',
+                          'حُسّنت الصورة ورُفعت. اختر حتى ست صور للمعرض واحفظ المسودة للاحتفاظ باختيارك.',
                         )
                       : words('Your project has an update. Check its status and review history below.', 'يوجد تحديث لمشروعك. راجع الحالة وسجل المراجعة أدناه.'),
+              )}
+              {notice === 'image' && imageReport && (
+                <>
+                  {' '}
+                  <span dir="ltr">{describeReport(imageReport)}</span>
+                </>
               )}
             </p>
           )}
@@ -1231,8 +1250,8 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
                   <p className={styles.hint}>
                     {l(
                       words(
-                        'Select up to six JPEG or PNG images, 3 MiB each. The first selected image is the cover. You can keep twelve uploaded images while preparing replacements for a published version. Only share media you have permission to publish.',
-                        'اختر حتى ست صور بصيغة JPEG أو PNG، بحد 3 ميبيبايت لكل صورة. أول صورة مختارة هي الغلاف. يمكنك حفظ اثنتي عشرة صورة أثناء تجهيز بدائل للنسخة المنشورة. شارك فقط الصور المسموح لك بنشرها.',
+                        'Select up to six JPEG, PNG or WebP images, up to 10 MB each; each is optimized automatically, with smaller copies for the catalogue. The first selected image is the cover. You can keep twelve uploaded images while preparing replacements for a published version. Only share media you have permission to publish.',
+                        'اختر حتى ست صور بصيغة JPEG أو PNG أو WebP، بحد 10 ميغابايت لكل صورة، وتُحسَّن كل صورة تلقائيًا مع نسخ أصغر للفهرس. أول صورة مختارة هي الغلاف. يمكنك حفظ اثنتي عشرة صورة أثناء تجهيز بدائل للنسخة المنشورة. شارك فقط الصور المسموح لك بنشرها.',
                       ),
                     )}
                   </p>
@@ -1246,7 +1265,7 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
                           {l(words('Project images', 'صور المشروع'))}
                           <input
                             type="file"
-                            accept="image/jpeg,image/png"
+                            accept={IMAGE_TYPES.join(',')}
                             // While a save or another upload runs, a chosen file would be ignored.
                             disabled={pending || record.media.length >= 12}
                             onChange={(event) => void upload(event.currentTarget)}

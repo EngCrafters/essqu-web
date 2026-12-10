@@ -15,7 +15,7 @@ export function ProjectCover({ project, id, className }: { project: Project; id:
       tone="ivory"
       className={className}
       sizes="(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw"
-      image={photo?.src ? { src: photo.src, alt: l(photo.alt ?? project.title) } : undefined}
+      image={photo?.src ? { src: photo.src, srcSet: photo.srcSet, alt: l(photo.alt ?? project.title) } : undefined}
       // Public media is checked against the current published snapshot on every request.
       unoptimized={!project.sample}
     />

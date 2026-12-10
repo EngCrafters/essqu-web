@@ -30,7 +30,7 @@ export function FeaturedEvent({ event, held, now }: { event: EventView; held: st
       <ItemMedia
         id={`featured-${event.slug}`}
         drawing={event.drawing}
-        image={event.image ? { src: event.image.src, alt: '', focus: event.image.focus } : undefined}
+        image={event.image ? { src: event.image.src, srcSet: event.image.srcSet, alt: '', focus: event.image.focus } : undefined}
         tone="ivory"
         sizes="(min-width: 64rem) 40vw, 92vw"
         className={styles.featuredMedia}

@@ -11,17 +11,20 @@ import { DISCIPLINE_COLOR, SKILLS } from '@/content/platform/taxonomy'
 import { isOpen } from '@/content/site'
 import { fetchMemberProjects, type ProjectRecord } from '@/lib/core-api/member-projects'
 import {
+  fetchOwnFormRegistrations,
   fetchOwnProfile,
   fetchOwnRegistrations,
   profileControls,
   requestCorrection,
   saveOwnProfile,
   sendPhoto,
+  type OwnFormRegistration,
   type OwnProfile,
   type OwnRegistration,
 } from '@/lib/core-api/member-profile'
 import type { MembershipOptions } from '@/lib/core-api/membership-options'
 import { formatMonthYear } from '@/lib/format'
+import { localized } from '@/lib/forms/rules'
 import { memberProfileCopy } from '@/lib/i18n/dictionaries/pages/member-profile'
 import type { MemberAuthSettings } from '@/lib/member-auth/client'
 import { useMemberAccount } from '@/lib/member-auth/account'
@@ -32,14 +35,21 @@ import { CertificatesCard } from './CertificatesCard'
 import { CheckInPassCard } from './CheckInPassCard'
 import { CommitteeMembershipCard } from './CommitteeMembershipCard'
 import { EmailPreferences } from './EmailPreferences'
-import { PhotoControl, type PhotoOutcome } from './PhotoControl'
+import { PhotoControl, type PhotoResult } from './PhotoControl'
 import { ProfileDetails } from './ProfileDetails'
 import { LeadershipCard } from './LeadershipCard'
 import { SquVerificationCard } from './SquVerificationCard'
 import p from './Profile.module.css'
 import m from './MemberProfile.module.css'
 
-type Loaded = { key: string; loadedAt: number; profile: OwnProfile | null; registrations: OwnRegistration[] | null; projects: ProjectRecord[] | null }
+type Loaded = {
+  key: string
+  loadedAt: number
+  profile: OwnProfile | null
+  registrations: OwnRegistration[] | null
+  forms: OwnFormRegistration[] | null
+  projects: ProjectRecord[] | null
+}
 
 const TZ = 'Asia/Muscat'
 const dayFormats = new Map<string, Intl.DateTimeFormat>()
@@ -77,9 +87,10 @@ export function MemberProfile({ authSettings, coreBase, options }: { authSetting
     if (!key || !authSettings || !coreBase) return
     let cancelled = false
     void (async () => {
-      const [profile, registrations, projects] = await Promise.all([
+      const [profile, registrations, forms, projects] = await Promise.all([
         fetchOwnProfile(authSettings, coreBase),
         fetchOwnRegistrations(authSettings, coreBase),
+        fetchOwnFormRegistrations(authSettings, coreBase),
         projectsOn ? fetchMemberProjects(authSettings, coreBase) : null,
       ])
       if (cancelled) return
@@ -90,6 +101,7 @@ export function MemberProfile({ authSettings, coreBase, options }: { authSetting
         loadedAt: Date.now(),
         profile: profile.ok ? profile.data : null,
         registrations: registrations.ok ? registrations.data : null,
+        forms: forms.ok ? forms.data : null,
         projects: projects?.ok ? projects.data.projects : null,
       })
     })()
@@ -234,12 +246,12 @@ function OwnProfileView({
   const past = registrations.filter((r) => Date.parse(r.eventDate) < now)
   const memberSince = profile.application?.activatedAt ?? profile.memberSince
 
-  const sendPhotoFile = async (file: File | null): Promise<PhotoOutcome> => {
+  const sendPhotoFile = async (file: File | null): Promise<PhotoResult> => {
     const result = await sendPhoto(authSettings, coreBase, file)
-    if (!result.ok) return [413, 415, 422].includes(result.status) ? 'invalid' : 'failed'
+    if (!result.ok) return { outcome: [413, 415, 422].includes(result.status) ? 'invalid' : 'failed' }
     setProfile({ ...profile, hasPhoto: Boolean(file) })
     await refresh() // the navbar and this portrait read the new photo from Core
-    return file ? 'saved' : 'removed'
+    return file ? { outcome: 'saved', report: result.data.report } : { outcome: 'removed' }
   }
   const keepFeatures = (next: OwnProfile) => ({ ...next, features: profile.features })
 
@@ -404,7 +416,7 @@ function OwnProfileView({
             </div>
             <div>
               <dt>{c.stats.registrations}</dt>
-              <dd>{registrations.length}</dd>
+              <dd>{registrations.length + (data.forms?.length ?? 0)}</dd>
             </div>
             {projectsOn && (
               <div>
@@ -476,6 +488,15 @@ function OwnProfileView({
             )}
             {eventsOn && <CheckInPassCard authSettings={authSettings} coreBase={coreBase} />}
           </div>
+          {/* Only for members who have one: most register for events alone (Core ADR 0047). */}
+          {(data.forms === null || data.forms.length > 0) && (
+            <div id="registrations">
+              <div className={m.sectionHead}>
+                <h2>{c.forms.title}</h2>
+              </div>
+              {data.forms === null ? <p className={m.problem}>{c.unavailable}</p> : <FormRows rows={data.forms} />}
+            </div>
+          )}
           {isOpen('certificates') && <CertificatesCard authSettings={authSettings} coreBase={coreBase} />}
           {projectsOn && (
             <div id="projects">
@@ -531,6 +552,46 @@ function OwnProfileView({
         </div>
       </section>
     </>
+  )
+}
+
+/** Registrations in forms without an event: the status, the activity and, while it runs, check-in. */
+function FormRows({ rows }: { rows: OwnFormRegistration[] }) {
+  const { locale, intl } = useI18n()
+  const c = memberProfileCopy[locale].profile
+  return (
+    <ul className={m.rows}>
+      {rows.map((r) => {
+        const status = r.completedAt ? 'completed' : r.attended ? 'attended' : r.status
+        const pad = datePad(r.activity.startsAt ?? r.registeredAt, intl)
+        const checkIn = r.attendance && !r.attended && r.status === 'confirmed'
+        return (
+          <li key={r.formId}>
+            <Link href={checkIn ? routes.formAttendance(r.formId) : routes.form(r.formId)} className={m.rowLink} data-attended={r.attended || undefined}>
+              <span className={m.datePad} aria-hidden="true">
+                <span>
+                  <strong>{pad.day}</strong>
+                  <small>{pad.month}</small>
+                </span>
+              </span>
+              <span className={m.rowText}>
+                <span className={m.rowTitle} dir="auto">
+                  {localized(r.title, locale) || c.forms.untitled}
+                </span>
+                <span className={m.rowMeta}>
+                  {r.activity.startsAt ? formatDay(r.activity.startsAt, intl) : c.forms.registered(formatDay(r.registeredAt, intl))}
+                  {r.activity.location ? ` · ${r.activity.location}` : ''}
+                  {r.checkedInAt ? ` · ${c.events.checkedIn(formatDay(r.checkedInAt, intl))}` : checkIn ? ` · ${c.forms.checkIn}` : ''}
+                </span>
+              </span>
+              <span className={m.status} data-tone={status === 'rejected' ? 'bad' : status === 'waitlisted' || status === 'pending' ? 'wait' : 'good'}>
+                {c.forms.status[status]}
+              </span>
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

@@ -25,6 +25,7 @@ import styles from './Events.module.css'
 import { memberAuthClient, type MemberAuthSettings } from '@/lib/member-auth/client'
 import { isMemberProfile, memberCall, fetchMemberEvent, normalizePhone, type MemberProfile } from '@/lib/core-api/member-events'
 import { eventManagement } from '@/lib/i18n/dictionaries/pages/event-management'
+import { registrationForms } from '@/lib/i18n/dictionaries/pages/registration-forms'
 
 type Dialog = null | 'confirm' | 'cancel'
 
@@ -42,15 +43,26 @@ export function RegistrationPanel({
   now,
   registration,
   authSettings,
+  formOnPage = false,
 }: {
   event: EventView
   held: string[]
   now?: string
   registration: RegistrationTransport
   authSettings?: MemberAuthSettings | null
+  /** The event's custom form is rendered on this page (section #registration-form). */
+  formOnPage?: boolean
 }) {
   if (registration.kind === 'sample' && isSampleEvent(event)) return <SampleRegistration event={event} held={held} />
-  return <CoreRegistration event={event} now={now} baseUrl={registration.kind === 'core' ? registration.baseUrl : null} authSettings={authSettings ?? null} />
+  return (
+    <CoreRegistration
+      event={event}
+      now={now}
+      baseUrl={registration.kind === 'core' ? registration.baseUrl : null}
+      authSettings={authSettings ?? null}
+      formOnPage={formOnPage}
+    />
+  )
 }
 
 /**
@@ -233,20 +245,34 @@ function SampleRegistration({ event, held }: { event: PlatformEvent; held: strin
  *
  * When Core says why a registration conflicted, the panel follows it: full → the waitlist is
  * offered (joined only by a second, explicit submit), a place is free → register, closed → closed.
+ *
+ * An event whose registration form asks more than name and email (Core ADR 0046) registers on the
+ * form's own page instead; the panel links there, also when Core answers `form-required`.
  */
 function CoreRegistration({
   event,
   now,
   baseUrl,
   authSettings,
+  formOnPage,
 }: {
   event: EventView
   now?: string
   baseUrl: string | null
   authSettings: MemberAuthSettings | null
+  formOnPage: boolean
 }) {
   const { t, l, locale } = useI18n()
   const copy = eventManagement[locale]
+  const formCopy = registrationForms[locale]
+  /** Set when Core refused the plain registration because the event's form asks more. */
+  const [formRequired, setFormRequired] = useState(false)
+  const formLink =
+    event.registrationForm && (event.registrationForm.custom || formRequired)
+      ? formOnPage && event.registrationForm.custom
+        ? '#registration-form'
+        : routes.form(event.registrationForm.id)
+      : null
   const [profile, setProfile] = useState<MemberProfile | null>(null)
   const [checking, setChecking] = useState(false)
   const [blocked, setBlocked] = useState(false)
@@ -356,6 +382,7 @@ function CoreRegistration({
                       EVENT_FULL: 'event-full',
                       REGISTRATION_CLOSED: 'registration-closed',
                       REGISTRATION_AVAILABLE: 'registration-available',
+                      FORM_REQUIRED: 'form-required',
                     } as const
                   )[result.code as 'EVENT_FULL'],
                 } as const)
@@ -402,6 +429,14 @@ function CoreRegistration({
           case 'registration-closed':
             setAvailability('closed')
             return fail(c.outcome.registrationClosed)
+          // The event's form asks more than this panel does: the panel links to the form instead.
+          case 'form-required':
+            setFormRequired(true)
+            if (event.registrationForm) {
+              setOpen(false)
+              return
+            }
+            return fail(formCopy.formRequired)
           default:
             return fail(c.outcome.conflict)
         }
@@ -472,7 +507,17 @@ function CoreRegistration({
       )}
 
       <div className={styles.panelActions}>
+        {(status === 'open' || status === 'waitlist') && formLink && (
+          <>
+            <p className={styles.panelNote}>{formRequired ? formCopy.formRequired : formCopy.eventFormNote}</p>
+            <Link href={formLink} className="btn btn--primary">
+              {formCopy.openForm}
+              <IconArrowRight className="btn__arrow" />
+            </Link>
+          </>
+        )}
         {(status === 'open' || status === 'waitlist') &&
+          !formLink &&
           (baseUrl ? (
             <button
               type="button"
@@ -502,8 +547,10 @@ function CoreRegistration({
                     setFailure(noMember ? copy.noMemberProfile : copy.profileUnavailable)
                     return
                   }
-                  if (data.data.registration) {
-                    setResult(data.data.registration.status)
+                  // An event answers with a seat or a waitlist place only, never a pending review.
+                  const own = data.data.registration
+                  if (own && own.status !== 'pending') {
+                    setResult(own.status)
                     setOpen(false)
                     return
                   }

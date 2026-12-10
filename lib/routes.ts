@@ -30,6 +30,10 @@ export const routes = {
   member: (id: string) => `/members/${id}`,
   graduate: (id: string) => `/network/${id}`,
   certificate: (id: string) => `/certificates/${id}`,
+  /** A published registration form (Core ADR 0046): an event's, a project's or a standalone one. */
+  form: (id: string) => `/forms/${id}`,
+  /** Where members check in to a form without an event (Core ADR 0047). */
+  formAttendance: (id: string) => `/forms/${id}/attendance`,
   /** A discipline's own section of the Disciplines page; arriving there turns its exhibit. */
   discipline: (id: DisciplineId) => `/disciplines#${id}`,
   activity: (id: string) => `/activities?category=${id}`,

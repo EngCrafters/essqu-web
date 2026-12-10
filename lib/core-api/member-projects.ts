@@ -1,6 +1,8 @@
 import { memberCall, type MemberResult } from './member-events'
 import { isProjectContent, UUID, type ProjectContent } from './projects'
 import { memberAuthClient, type MemberAuthSettings } from '@/lib/member-auth/client'
+import { isImageType, type ImageSize } from './images'
+import { toReport, type OptimizationReport } from './image-upload'
 import { fetchOwnMembership } from '@/lib/member-auth/membership'
 
 export type ProjectStatus = 'draft' | 'submitted' | 'under_review' | 'approved' | 'rejected' | 'changes_requested'
@@ -152,7 +154,11 @@ export async function writeMemberProject(
     : { ok: false, status: 503, code: 'UNAVAILABLE' }
 }
 
-/** Raw, authenticated bytes; neither the token nor private object key is put in an image URL. */
+/**
+ * Raw, authenticated bytes; neither the token nor private object key is put in an image URL. An
+ * upload answers with the new image's id and what Core's image pipeline made of it (Core ADR 0044);
+ * a read may ask for Core's card or thumbnail copy.
+ */
 export async function projectImageRequest(
   settings: MemberAuthSettings,
   base: string,
@@ -160,11 +166,12 @@ export async function projectImageRequest(
   media?: string,
   file?: File,
   signal?: AbortSignal,
-): Promise<MemberResult<{ id: string } | Blob>> {
+  size?: ImageSize,
+): Promise<MemberResult<{ id: string; report: OptimizationReport | null } | Blob>> {
   try {
     const { data, error } = await memberAuthClient(settings).auth.getSession()
     if (error || !data.session) return { ok: false, code: 'SIGNED_OUT', status: 401 }
-    const path = file ? `/me/projects/${project}/media` : `/projects/${project}/media/${media}`
+    const path = file ? `/me/projects/${project}/media` : `/projects/${project}/media/${media}${size ? `?size=${size}` : ''}`
     const response = await fetch(`${base}${path}`, {
       method: file ? 'POST' : 'GET',
       headers: { Authorization: `Bearer ${data.session.access_token}`, ...(file ? { 'Content-Type': file.type } : {}) },
@@ -174,12 +181,13 @@ export async function projectImageRequest(
       cache: 'no-store',
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
     })
-    if (response.ok && !file && ['image/jpeg', 'image/png'].includes(response.headers.get('content-type') ?? '')) {
+    if (response.ok && !file && isImageType(response.headers.get('content-type'))) {
       const blob = await response.blob()
-      if (blob.size <= 3 * 1024 * 1024) return { ok: true, data: blob }
+      if (blob.size <= 4 * 1024 * 1024) return { ok: true, data: blob }
     }
     const json = await response.json().catch(() => null)
-    if (response.ok && json?.data?.code === 'SUCCESS' && uuid(json.data.id)) return { ok: true, data: { id: json.data.id } }
+    if (response.ok && json?.data?.code === 'SUCCESS' && uuid(json.data.id))
+      return { ok: true, data: { id: json.data.id, report: toReport(json.data.image) } }
     return { ok: false, status: response.status, code: json?.errors?.[0]?.code ?? 'UNAVAILABLE' }
   } catch {
     return { ok: false, status: 503, code: 'UNAVAILABLE' }

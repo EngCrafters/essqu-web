@@ -86,6 +86,44 @@ verified profile and any existing registration.
 A signed-in person who is not a member can still choose the guest path explicitly. The website
 never switches to guest mode silently when membership infrastructure is missing.
 
+### An event with its own questions
+
+Core's event detail names the event's registration form (`registrationForm: { id, custom }`, Core
+ADR 0046). When `custom` is true the form asks more than name, email and phone: the event page
+shows the form in its own section, and the panel's button (**Open the registration form**) leads
+there. If Core refuses the plain registration with 409 `form-required` (a form changed since the
+page was read), the panel offers the same link.
+
+## Registration forms (Core ADR 0046)
+
+[`components/pages/forms/RegistrationForm.tsx`](../../components/pages/forms/RegistrationForm.tsx)
+renders any published form: an event's (on its page and at `/forms/{id}`), a project's (listed on
+the project page) or a standalone one (`/forms/{id}`, the link organizers share).
+
+1. **Who registers.** With a member session the component asks Core for the member's profile and
+   own registration (`GET /me/profile`, `GET /me/forms/{id}/registration`). A member registers
+   from the profile; a guest enters a name, an email and, when the form asks, a phone. A
+   members-only form asks guests to sign in (`/login?next=/forms/{id}`, an allowed return); a
+   signed-in account without a membership registers as a guest on other forms.
+2. **Answering.** The questions render by type (text, email, phone, number, date, dropdown,
+   single and multiple choice, yes/no, consent, file) with sections, descriptions and page
+   breaks; labels appear in the page's language, or the other one when missing. Conditions are
+   evaluated as the visitor answers, with a copy of Core's rules
+   ([`lib/forms/rules.ts`](../../lib/forms/rules.ts)); hidden answers are never sent. **Next**
+   checks the page, **Submit** everything, and the first problem takes the focus.
+3. **Teams.** On forms that take teams the visitor chooses individual or team (when both are
+   allowed), names the team and lists teammates (name and email) within the form's sizes.
+4. **Files** upload as soon as they are chosen (`POST /forms/{id}/uploads`, PDF, JPEG or PNG up
+   to 4 MB, checked again by content in Core); the answer is the upload's id.
+5. **Sending.** One `POST`, never retried. Core answers `confirmed`, `waitlisted` or `pending`
+   (reviewed forms), shown with the form's confirmation message; a full form offers its waitlist
+   (joined by a second explicit submit); field problems return to their page; conflicts, rate
+   limits and failures are said plainly.
+6. **Afterwards (members).** The form's page shows the member's registration, its status and
+   answers, and, when the form allows, **Edit my answers** (`PATCH`) and **Withdraw my
+   registration** (`DELETE`, after a confirmation). A withdrawn or rejected registration leaves
+   the form open to register again.
+
 ## Membership application and account
 
 ```mermaid
@@ -239,7 +277,7 @@ loads, in parallel:
 | Action                                  | Request                                                          | Rules (website check; Core checks again)                                                                                                                                          |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Edit phone, category, university, year, discipline, interests | `PATCH /me/profile {phone, category, institution, institutionName, academicYear, discipline, interests}` | The registration rules for the category (`draftProblems`, `editOf`); year 1–5 for students only; an optional discipline (one of the seven, or "No discipline" to clear it, Core ADR 0037); at most 4 distinct known interests; phone empty or international. Hidden unless both the site switch and Core's `features.profileEditing` allow it. |
-| Upload or replace photo                 | `PUT /me/profile/photo` with the raw JPEG or PNG body            | At most 3 MiB; Core re-encodes. Hidden unless both switches allow it.                                                                                                             |
+| Upload or replace photo                 | `PUT /me/profile/photo` with the positioned square, JPEG or PNG  | Choose a JPEG, PNG or WebP up to 10 MB, then drag, use the arrow keys (Shift for larger steps) or zoom to position it in the square, with a guide of the portrait shape and a live preview. The square (1024 px) is sent; Core makes a 512 px WebP and the page shows what it became ("Profile photo optimized · 4032 × 3024 → 512 × 512 · 6.8 MB → 38 KB"). Hidden unless both switches allow it.                                                                                                             |
 | Remove photo                            | `DELETE /me/profile/photo`                                       | Always allowed                                                                                                                                                                    |
 | Correct name (or a legacy student ID)                         | `POST /me/profile/changes {field, value}`                        | `full_name` 2–200 characters; `university_id` 6–10 digits, offered only to members whose record has one (the earlier SQU-only form). A membership reviewer decides it in Core's dashboard.                                                                  |
 
@@ -301,7 +339,9 @@ the linked one then.
 2. Create: `POST /me/projects {operation:"create", content}`. Save:
    `PATCH /me/projects/{id} {operation:"save", revision, content}`. Submit:
    `PATCH … {operation:"submit", revision}`. A stale revision returns 409.
-3. Images: `POST /me/projects/{id}/media` with a raw JPEG or PNG of at most 3 MiB, and
+3. Images: `POST /me/projects/{id}/media` with a JPEG, PNG or WebP of at most 10 MB (a file over
+   3.5 MB is drawn smaller in the browser first, because Vercel refuses larger requests; Core
+   optimizes it to WebP within 1 MB and the form shows the result), and
    `DELETE /me/projects/{id}/media/{media}`. The working revision selects up to 6 images
    (`content.mediaIds`).
 4. A project is editable when the member is the author and it is a draft, rejected, changes
@@ -331,8 +371,13 @@ language completes a text field.
 6. Only an explicit button press sends `POST /me/events/{id}/attendance {challenge}`. Loading the
    page never records attendance.
 7. Core answers with `checkedInAt` and `walkIn`, or `NOT_REGISTERED`, `WAITLISTED`,
+   `PENDING_REVIEW` (the organizers have not accepted the registration yet),
    `CHECKIN_CLOSED`, `CHECKIN_PAUSED`, `CHECKIN_NOT_STARTED`, `CHALLENGE_EXPIRED` or
    `INVALID_CHALLENGE`. Repeating the request returns the original time.
+8. A registration form without an event (Core ADR 0047) checks in the same way at
+   `/forms/{id}/attendance`, with `GET` and `POST /me/forms/{id}/attendance` and the form’s own date
+   and place. The form’s page links to it while the form takes attendance, and so does the member’s
+   profile (“My registrations”) until they have checked in.
 
 ### Check-in pass
 

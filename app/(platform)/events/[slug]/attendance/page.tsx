@@ -15,15 +15,19 @@ export default async function AttendancePage({ params }: { params: Promise<{ slu
   // Developer switch (config/site-features.json): the preserved Coming Soon page stands in.
   if (gatePage('events') === 'coming-soon') return <ComingSoon module="events" />
   const { slug } = await params
-  const [{ locale }, result] = await Promise.all([getI18n(), getCoreEvent(slug)])
+  const [{ locale, l }, result] = await Promise.all([getI18n(), getCoreEvent(slug)])
   const c = eventManagement[locale]
   if (result.status === 'not-found') notFound()
+  const event = result.status === 'ok' ? toEventView(result.event) : null
   return (
     <>
       <PlatformHero eyebrow="ESSQU" title={c.title} lead={<p>{c.lead}</p>} layout="stack" tone="paper" />
       <section className="container" style={{ paddingBlock: 'var(--space-10)' }}>
-        {result.status === 'ok' ? (
-          <AttendanceConfirmation event={toEventView(result.event)} authSettings={getMemberAuthConfig()} baseUrl={getRegistrationBaseUrl()} />
+        {event ? (
+          <AttendanceConfirmation
+            subject={{ kind: 'event', id: event.slug, title: l(event.title), start: event.start, location: event.location ? l(event.location) : null }}
+            authSettings={getMemberAuthConfig()} baseUrl={getRegistrationBaseUrl()}
+          />
         ) : (
           <p role="alert">{c.unavailable}</p>
         )}

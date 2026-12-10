@@ -116,6 +116,70 @@
   letter-spacing: 0.02em;
 }
 
+/* Choosing the square: the photo moves under a frame that shows the pin it will fill. */
+.portraitCrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.cropper {
+  display: grid;
+  gap: var(--space-2);
+  width: min(15rem, 100%);
+}
+
+.cropFrame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.cropFrame:active {
+  cursor: grabbing;
+}
+
+.cropFrame:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.cropFrame img {
+  pointer-events: none;
+}
+
+.cropGuide {
+  position: absolute;
+  inset: 0;
+  border-radius: 50% 50% 50% 0;
+  box-shadow:
+    0 0 0 2px rgb(255 255 255 / 0.9),
+    0 0 0 999px rgb(19 35 60 / 0.45);
+}
+
+:global(html[dir='rtl']) .cropGuide {
+  border-radius: 50% 50% 0 50%;
+}
+
+.zoom {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-label);
+}
+
+.zoom input {
+  width: 100%;
+  accent-color: var(--brand-primary);
+}
+
 .photoTools {
   display: flex;
   flex-wrap: wrap;

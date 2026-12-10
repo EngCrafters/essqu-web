@@ -276,7 +276,7 @@ export function MediaViewer({
                 onClick={() => go(i)}
               >
                 {m.kind === 'photo' && m.src ? (
-                  <Image src={m.src} alt="" fill unoptimized={!project.sample} sizes="96px" className={styles.photo} />
+                  <Image src={m.thumb ?? m.src} alt="" fill unoptimized={!project.sample} sizes="96px" className={styles.photo} />
                 ) : m.kind === 'video' && m.poster ? (
                   <Image src={m.poster} alt="" fill unoptimized={!project.sample} sizes="96px" className={styles.photo} />
                 ) : (

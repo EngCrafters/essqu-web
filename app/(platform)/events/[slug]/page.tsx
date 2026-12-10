@@ -9,6 +9,11 @@ import { ScrollReveals } from '@/components/motion/ScrollReveals'
 import { RegistrationPanel } from '@/components/pages/events/RegistrationPanel'
 import { EventDescription } from '@/components/pages/events/EventDescription'
 import { getMemberAuthConfig } from '@/lib/member-auth/config.server'
+import { FormText } from '@/components/pages/forms/FormFields'
+import { RegistrationForm } from '@/components/pages/forms/RegistrationForm'
+import formStyles from '@/components/pages/forms/Forms.module.css'
+import { getCoreForm } from '@/lib/core-api/forms.server'
+import { registrationForms } from '@/lib/i18n/dictionaries/pages/registration-forms'
 import styles from '@/components/pages/events/Events.module.css'
 import { Breadcrumbs } from '@/components/platform/Breadcrumbs'
 import { SampleNotice } from '@/components/platform/Platform'
@@ -65,6 +70,10 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   }
 
   const { event, related, registration, now } = page
+  // Core ADR 0046: an event whose form asks more than name, email and phone shows the form here.
+  const custom = event.registrationForm?.custom ? await getCoreForm(event.registrationForm.id) : null
+  const form = custom?.status === 'ok' ? custom.form : null
+  const formCopy = registrationForms[locale]
   // The sample member's registrations exist only for sample events, which public pages no longer
   // receive; nobody is signed in to Core.
   const held = event.sample ? (await getCurrentMember()).attendance.filter((a) => a.status === 'registered').map((a) => a.event.slug) : []
@@ -199,11 +208,26 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               )}
             </dl>
           </section>
+          {form && (
+            <section id="registration-form" aria-labelledby="registration-form-title" className={formStyles.eventForm}>
+              <h2 id="registration-form-title" className={styles.blockTitle}>
+                {formCopy.eyebrow}
+              </h2>
+              <FormText text={form.description} lang={locale} as="p" className={formStyles.lead} />
+              {(form.acceptance === 'manual' || (form.participation !== 'individual' && form.teamMin && form.teamMax)) && (
+                <p className={formStyles.note}>
+                  {form.acceptance === 'manual' ? formCopy.manualReview : ''}{' '}
+                  {form.participation !== 'individual' && form.teamMin && form.teamMax ? formCopy.teamForm(form.teamMin, form.teamMax) : ''}
+                </p>
+              )}
+              <RegistrationForm form={form} baseUrl={registration.kind === 'core' ? registration.baseUrl : null} authSettings={getMemberAuthConfig()} />
+            </section>
+          )}
           {event.sample && <SampleNotice />}
         </div>
 
         <aside id="register" className={styles.aside} aria-label={c.registration}>
-          <RegistrationPanel event={event} held={held} now={now} registration={registration} authSettings={getMemberAuthConfig()} />
+          <RegistrationPanel event={event} held={held} now={now} registration={registration} authSettings={getMemberAuthConfig()} formOnPage={Boolean(form)} />
         </aside>
       </div>
 

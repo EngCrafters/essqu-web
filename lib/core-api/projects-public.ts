@@ -1,4 +1,5 @@
 import type { Project } from '@/content/platform/projects'
+import { imageSrcSet, STORED_LONGEST, withSize } from './images'
 import { isProjectContent, UUID, type ProjectContent } from './projects'
 
 /** Optional translations use the submitted language throughout the presentation. */
@@ -26,7 +27,18 @@ function toProject(id: string, content: ProjectContent): Project {
     links,
     // Decorative sheet used only when no photograph is supplied; no invented project model.
     drawing: 'truss',
-    media: mediaIds.map((media) => ({ kind: 'photo', src: `/media/projects/${id}/${media}`, caption: details.title, alt: details.title })),
+    // Core keeps a card and a thumbnail beside each image (Core ADR 0044): lists use those.
+    media: mediaIds.map((media) => {
+      const src = `/media/projects/${id}/${media}`
+      return {
+        kind: 'photo',
+        src,
+        srcSet: imageSrcSet(src, STORED_LONGEST.project),
+        thumb: withSize(src, 'thumb'),
+        caption: details.title,
+        alt: details.title,
+      }
+    }),
   }
 }
 

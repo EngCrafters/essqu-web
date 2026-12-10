@@ -69,11 +69,13 @@ export interface EventView {
   waitlist?: number
   registration: EventRegistration
   phoneRequired?: boolean
+  /** Core events (ADR 0046): the event's registration form; `custom` when it asks more than name and email. */
+  registrationForm?: { id: string; custom: boolean }
   /** Past events only: how many attended (illustrative). */
   attended?: number
   schedule: ScheduleItem[]
   drawing: DrawingId
-  image?: Pick<MediaImage, 'src' | 'alt' | 'focus'>
+  image?: Pick<MediaImage, 'src' | 'alt' | 'focus' | 'srcSet'>
   featured?: boolean
 }
 

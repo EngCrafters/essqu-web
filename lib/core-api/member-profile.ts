@@ -1,8 +1,12 @@
+import { IMAGE_TYPES } from './images'
+import { MAX_UPLOAD_BYTES, toReport, uploadProblem, type OptimizationReport } from './image-upload'
 import { DISCIPLINES } from '@/content/disciplines'
 import { SKILLS, type SkillId } from '@/content/platform/taxonomy'
 import type { DisciplineId } from '@/content/disciplines'
 import { memberAuthClient, type MemberAuthSettings } from '@/lib/member-auth/client'
 import type { SiteFeatures } from '@/lib/site-features'
+import type { Text } from '@/lib/forms/rules'
+import { isFormId, parseActivity, type FormActivity } from './forms'
 import { memberCall, normalizePhone, type MemberResult } from './member-events'
 import { OTHER_INSTITUTION, findCategory, type MembershipOptions } from './membership-options'
 
@@ -48,6 +52,19 @@ export type OwnRegistration = {
   checkedInAt: string | null
   registeredAt: string | null
 }
+/** A registration in a form without an event (Core ADR 0047). */
+export type OwnFormRegistration = {
+  formId: string
+  title: Text
+  activity: FormActivity
+  status: 'pending' | 'confirmed' | 'waitlisted' | 'rejected'
+  attended: boolean
+  checkedInAt: string | null
+  completedAt: string | null
+  registeredAt: string
+  /** The form takes attendance now. */
+  attendance: boolean
+}
 /** What is sent: only the details the category collects (Core drops any other, too). */
 export type ProfileEdit = {
   phone: string | null
@@ -62,8 +79,9 @@ export type ProfileEdit = {
 }
 
 export const MAX_INTERESTS = 4
-export const MAX_PHOTO_BYTES = 3 * 1024 * 1024
-export const PHOTO_TYPES = ['image/jpeg', 'image/png'] as const
+/** A photo straight from a phone; Core optimizes it into a 512 px square WebP (Core ADR 0044). */
+export const MAX_PHOTO_BYTES = MAX_UPLOAD_BYTES
+export const PHOTO_TYPES = IMAGE_TYPES
 
 const DISCIPLINE_IDS: string[] = DISCIPLINES.map((d) => d.id)
 const CONTROL = /[\u0000-\u001f\u007f]/
@@ -197,6 +215,39 @@ function toRegistrations(v: unknown): OwnRegistration[] | null {
   )
 }
 
+const when = (v: unknown) => (typeof v === 'string' && Number.isFinite(Date.parse(v)) ? v : null)
+
+/** GET /me/forms: each registration checked; a malformed one is dropped. Pure, so it is tested. */
+export function toFormRegistrations(v: unknown): OwnFormRegistration[] | null {
+  if (!object(v) || !Array.isArray(v.registrations)) return null
+  return v.registrations.flatMap((r): OwnFormRegistration[] => {
+    const registeredAt = object(r) ? when(r.registeredAt) : null
+    if (
+      !object(r) ||
+      typeof r.formId !== 'string' ||
+      !isFormId(r.formId) ||
+      !object(r.title) ||
+      !registeredAt ||
+      (r.status !== 'pending' && r.status !== 'confirmed' && r.status !== 'waitlisted' && r.status !== 'rejected')
+    )
+      return []
+    const { en, ar } = r.title
+    return [
+      {
+        formId: r.formId.toLowerCase(),
+        title: { ...(typeof en === 'string' ? { en } : {}), ...(typeof ar === 'string' ? { ar } : {}) },
+        activity: parseActivity(r.activity) ?? { startsAt: null, endsAt: null, location: null },
+        status: r.status,
+        attended: r.attended === true,
+        checkedInAt: when(r.checkedInAt),
+        completedAt: when(r.completedAt),
+        registeredAt,
+        attendance: r.attendance === true,
+      },
+    ]
+  })
+}
+
 /** Core's answer checked and shaped; anything unexpected reads as unavailable, never half-shown. */
 export const mapped = <T>(result: MemberResult<unknown>, to: (v: unknown) => T | null): MemberResult<T> => {
   if (!result.ok) return result
@@ -221,13 +272,24 @@ export async function fetchOwnRegistrations(settings: MemberAuthSettings, base: 
   return mapped(await memberCall(settings, base, '/me/events'), toRegistrations)
 }
 
-/** A JPEG or PNG within the size limit; Core checks it again and re-encodes it. */
-export function photoProblem(file: { type: string; size: number }): 'invalid' | null {
-  return (PHOTO_TYPES as readonly string[]).includes(file.type) && file.size > 0 && file.size <= MAX_PHOTO_BYTES ? null : 'invalid'
+/** The member's registrations in forms without an event; a Core before ADR 0047 has none. */
+export async function fetchOwnFormRegistrations(settings: MemberAuthSettings, base: string): Promise<MemberResult<OwnFormRegistration[]>> {
+  const result = await memberCall<unknown>(settings, base, '/me/forms')
+  return !result.ok && result.status === 404 ? { ok: true, data: [] } : mapped(result, toFormRegistrations)
 }
 
-/** The photo's bytes as-is: Core reads the type, strips metadata and crops it. */
-export async function sendPhoto(settings: MemberAuthSettings, base: string, file: Blob | null): Promise<MemberResult<{ code: string }>> {
+/** A JPEG, PNG or WebP within the size limit; Core checks it again and optimizes it. */
+export const photoProblem = uploadProblem
+
+/**
+ * The square the member chose (image-upload.ts): Core reads the type, strips metadata and makes the
+ * stored photo, and says what it became.
+ */
+export async function sendPhoto(
+  settings: MemberAuthSettings,
+  base: string,
+  file: Blob | null,
+): Promise<MemberResult<{ code: string; report: OptimizationReport | null }>> {
   try {
     const { data, error } = await memberAuthClient(settings).auth.getSession()
     if (error || !data.session) return { ok: false, code: 'SIGNED_OUT', status: 401 }
@@ -242,7 +304,7 @@ export async function sendPhoto(settings: MemberAuthSettings, base: string, file
     })
     const json = await response.json().catch(() => null)
     if (!response.ok) return { ok: false, status: response.status, code: json?.errors?.[0]?.code ?? json?.reason ?? 'UNAVAILABLE' }
-    return { ok: true, data: { code: 'SUCCESS' } }
+    return { ok: true, data: { code: 'SUCCESS', report: toReport(json?.data?.image) } }
   } catch {
     return { ok: false, code: 'UNAVAILABLE', status: 503 }
   }

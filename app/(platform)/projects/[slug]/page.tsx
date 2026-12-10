@@ -20,6 +20,11 @@ import { PROJECT_STAGES } from '@/content/platform/projects'
 import { DISCIPLINE_COLOR, TECHNOLOGIES } from '@/content/platform/taxonomy'
 import { getMembers, getRelatedProjects } from '@/lib/data'
 import { getPublishedProject } from '@/lib/core-api/projects.server'
+import { formatMoment } from '@/lib/core-api/forms'
+import { getCoreProjectForms } from '@/lib/core-api/forms.server'
+import { FormText } from '@/components/pages/forms/FormFields'
+import formStyles from '@/components/pages/forms/Forms.module.css'
+import { registrationForms } from '@/lib/i18n/dictionaries/pages/registration-forms'
 import { safeProjectLink } from '@/lib/core-api/projects'
 import { getI18n } from '@/lib/i18n/server'
 import { routes } from '@/lib/routes'
@@ -42,7 +47,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function ProjectPage({ params }: { params: Promise<{ slug: string }> }) {
   if (gatePage('projects') === 'coming-soon') return <ComingSoon module="projects" />
   const { slug } = await params
-  const [{ t, l }, result] = await Promise.all([getI18n(), getPublishedProject(slug)])
+  const [{ t, l, locale, intl }, result] = await Promise.all([getI18n(), getPublishedProject(slug)])
   const c = t.platform.projectsPage
   if (result.status === 'not-found') notFound()
   if (result.status === 'unavailable') {
@@ -69,7 +74,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
     )
   }
   const { project } = result
-  const related = await getRelatedProjects(project)
+  // Core ADR 0046: the project's published registration forms (none for a sample project).
+  const [related, forms] = await Promise.all([getRelatedProjects(project), project.sample ? Promise.resolve([]) : getCoreProjectForms(project.slug)])
+  const formCopy = registrationForms[locale]
   const members = project.sample ? await getMembers() : []
   const team = project.contributors.map((id) => members.find((m) => m.id === id)).filter((m) => m !== undefined)
   const credits = project.teamCredits ?? []
@@ -349,6 +356,27 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
               <IconArrowRight className="btn__arrow" />
             </Link>
             <p className={styles.note}>{c.contactNote}</p>
+            {forms.length > 0 && (
+              <section aria-labelledby="project-forms">
+                <h3 id="project-forms" className={styles.label}>
+                  {formCopy.projectForms}
+                </h3>
+                <ul className={formStyles.formLinks}>
+                  {forms.map((f) => (
+                    <li key={f.id} className={formStyles.formLink}>
+                      <Link href={routes.form(f.id)} className="btn btn--secondary btn--compact">
+                        <FormText text={f.title} lang={locale} />
+                        <IconArrowRight className="btn__arrow" />
+                      </Link>
+                      <span className={styles.note}>
+                        {f.open ? formCopy.projectFormOpen : formCopy.projectFormClosed}
+                        {f.open && f.closesAt ? ` · ${formCopy.closes}: ${formatMoment(f.closesAt, intl)}` : ''}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {links.length > 0 && (
               <ul>
                 {links.map((link, i) => (

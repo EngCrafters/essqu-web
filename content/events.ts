@@ -42,7 +42,7 @@ export interface SocietyEvent {
  */
 export type HomeEvent = Omit<SocietyEvent, 'type' | 'end' | 'location' | 'image'> & {
   /** Core provides a cover reference; the existing media frame determines its layout. */
-  image?: Pick<MediaImage, 'src' | 'alt' | 'focus'>
+  image?: Pick<MediaImage, 'src' | 'alt' | 'focus' | 'srcSet'>
   type?: EventType
   end?: string
   location: Localized | null
