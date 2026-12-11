@@ -79,6 +79,8 @@ export function parseEvent(input: unknown): Parsed<CoreEvent> {
       availability: availability as CoreAvailability,
       ...(input.phoneRequired !== undefined ? { phoneRequired: input.phoneRequired as boolean } : {}),
       // A malformed language text is dropped, not fatal: the display text is still there.
+      // An end that isn't a date after the start is dropped, not fatal (Core ADR 0051).
+      endsAt: isDateTime(input.endsAt) && Date.parse(input.endsAt) > Date.parse(eventDate) ? input.endsAt : null,
       titleEn: languageText(input.titleEn)?.trim() ?? null,
       titleAr: languageText(input.titleAr)?.trim() ?? null,
       descriptionEn: languageText(input.descriptionEn),

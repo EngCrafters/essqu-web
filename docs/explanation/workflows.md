@@ -33,7 +33,10 @@ sequenceDiagram
   every event surface (homepage cards, the timeline, the event page, its registration form, the
   member's events, page titles and search descriptions) shows the visitor's language and falls back
   to the other, with `dir="auto"` so text in the other script lays out correctly. An event dated in
-  the past (Core ADR 0049) appears under Past events with registration closed.
+  the past (Core ADR 0049) appears under Past events with registration closed. An event with an end
+  time (Core ADR 0051) shows its time range, stays among upcoming events with registration closed
+  while it is under way, and moves to Past events once it ends. Registration follows Core's
+  `availability`, which stays `closed` when an organizer moved a finished event to a future date.
 - **Fields.** Core does not publish an event type, end time, capacity counts, programme or
   disciplines, so those parts of the design stay hidden
   ([`lib/core-api/adapter.ts`](../../lib/core-api/adapter.ts)). `availability` (`open`,

@@ -10,7 +10,8 @@ import { descriptionTokens, plainDescription } from '@/lib/event-description'
 /*
  * Core API DTO → the site's own view models. Presentation only: it splits text into paragraphs,
  * picks a decorative drawing and recognises a committee the site already names. It invents no
- * facts: no type, end time, capacity, programme, discipline or photograph that Core didn't send.
+ * facts: no type, end time, capacity, programme, discipline or photograph that Core didn't send
+ * (an end time comes only from Core's `endsAt`, Core ADR 0051).
  */
 
 /** Text Core has in one language only (a place, a committee's name): it reads the same in both. */
@@ -124,6 +125,7 @@ export function toEventView(event: CoreEvent): EventView {
     sample: false,
     title,
     start: event.eventDate,
+    ...(event.endsAt ? { end: event.endsAt } : {}),
     location: event.location ? both(event.location) : null,
     summary,
     about,
@@ -168,6 +170,7 @@ export function toHomeEvent(event: CoreEvent): HomeEvent {
     sample: false,
     title,
     start: event.eventDate,
+    ...(event.endsAt ? { end: event.endsAt } : {}),
     location: event.location ? both(event.location) : null,
     description: describe(event).summary,
     registration: event.availability,

@@ -23,8 +23,10 @@ export interface CoreEvent {
   titleAr?: string | null
   descriptionEn?: string | null
   descriptionAr?: string | null
-  /** ISO 8601 date-time with offset (the event's start; v1 has no end time). */
+  /** ISO 8601 date-time with offset: the event's start. */
   eventDate: string
+  /** Core ADR 0051: the optional end, after the start; null or absent without one. */
+  endsAt?: string | null
   location: string | null
   committeeName: string
   availability: CoreAvailability
