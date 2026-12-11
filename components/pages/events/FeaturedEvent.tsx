@@ -44,7 +44,9 @@ export function FeaturedEvent({ event, held, now }: { event: EventView; held: st
           <span className="chip chip--brand">{c.featured}</span>
           <StatusBadge tone={STATUS_TONE[status]}>{t.platform.status[status]}</StatusBadge>
         </span>
-        <span className={styles.featuredTitle}>{l(event.title)}</span>
+        <span className={styles.featuredTitle} dir="auto">
+          {l(event.title)}
+        </span>
         <span className={styles.cardMeta}>
           {d.weekday} · {eventTimesIsolated(event.start, event.end, intl)}
           {event.location && <> · {l(event.location)}</>}

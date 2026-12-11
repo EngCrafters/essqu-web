@@ -44,7 +44,10 @@ export type OwnProfile = {
 }
 export type OwnRegistration = {
   eventId: string
+  /** The display title; `titleEn` / `titleAr` (Core ADR 0050) when Core sends them. */
   title: string
+  titleEn?: string | null
+  titleAr?: string | null
   eventDate: string
   location: string | null
   status: 'confirmed' | 'waitlisted'
@@ -207,13 +210,21 @@ export function toOwnProfile(v: unknown): OwnProfile | null {
   }
 }
 
-function toRegistrations(v: unknown): OwnRegistration[] | null {
+/** GET /me/events: each registration checked; a malformed one is dropped. Pure, so it is tested. */
+export function toRegistrations(v: unknown): OwnRegistration[] | null {
   if (!object(v) || !Array.isArray(v.registrations)) return null
-  return v.registrations.filter(
-    (r): r is OwnRegistration =>
-      object(r) && str(r.eventId) && str(r.title) && str(r.eventDate) && (r.status === 'confirmed' || r.status === 'waitlisted') && typeof r.attended === 'boolean',
-  )
+  const language = (t: unknown) => (typeof t === 'string' && t.trim() ? t.trim() : null)
+  return v.registrations
+    .filter(
+      (r): r is OwnRegistration =>
+        object(r) && str(r.eventId) && str(r.title) && str(r.eventDate) && (r.status === 'confirmed' || r.status === 'waitlisted') && typeof r.attended === 'boolean',
+    )
+    .map((r) => ({ ...r, titleEn: language(r.titleEn), titleAr: language(r.titleAr) }))
 }
+
+/** A registered event's title in the page's language, else the other one, else the display title (Core ADR 0050). */
+export const registrationTitle = (r: Pick<OwnRegistration, 'title' | 'titleEn' | 'titleAr'>, locale: 'en' | 'ar') =>
+  (locale === 'ar' ? (r.titleAr ?? r.titleEn) : (r.titleEn ?? r.titleAr)) ?? r.title
 
 const when = (v: unknown) => (typeof v === 'string' && Number.isFinite(Date.parse(v)) ? v : null)
 

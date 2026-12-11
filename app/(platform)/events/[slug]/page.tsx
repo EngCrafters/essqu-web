@@ -78,6 +78,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   // receive; nobody is signed in to Core.
   const held = event.sample ? (await getCurrentMember()).attendance.filter((a) => a.status === 'registered').map((a) => a.event.slug) : []
   const d = eventDateParts(event.start, intl)
+  // The description's paragraphs in this page's language; one language may have fewer (Core ADR 0050).
+  const about = event.about.map((p) => l(p)).filter((p) => p.trim())
   const committee = COMMITTEES.find((x) => x.id === event.organizer)
   const activity = ACTIVITIES.find((a) => a.id === event.activity)
 
@@ -89,8 +91,10 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           <div className={styles.detailGrid}>
             <div>
               {event.type && <span className="chip">{t.platform.eventTypes[event.type]}</span>}
-              <h1 className={`${styles.detailTitle} intro-item`}>{l(event.title)}</h1>
-              <p className={`${styles.detailSummary} intro-item`} style={{ '--i': 1 } as CSSProperties}>
+              <h1 className={`${styles.detailTitle} intro-item`} dir="auto">
+                {l(event.title)}
+              </h1>
+              <p className={`${styles.detailSummary} intro-item`} style={{ '--i': 1 } as CSSProperties} dir="auto">
                 {l(event.summary)}
               </p>
               <dl className={`${styles.facts} intro-item`} style={{ '--i': 2 } as CSSProperties}>
@@ -128,15 +132,15 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
       <div className={`container ${styles.detailBody}`}>
         <div className={styles.main}>
-          {event.about.length > 0 && (
+          {about.length > 0 && (
             <section aria-labelledby="about-event">
               <h2 id="about-event" className={styles.blockTitle}>
                 {c.about}
               </h2>
               <div className={styles.prose} data-reveal="stagger">
-                {event.about.map((p, i) => (
-                  <p key={i}>
-                    <EventDescription text={l(p)} />
+                {about.map((p, i) => (
+                  <p key={i} dir="auto">
+                    <EventDescription text={p} />
                   </p>
                 ))}
               </div>

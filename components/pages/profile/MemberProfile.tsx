@@ -14,6 +14,7 @@ import {
   fetchOwnFormRegistrations,
   fetchOwnProfile,
   fetchOwnRegistrations,
+  registrationTitle,
   profileControls,
   requestCorrection,
   saveOwnProfile,
@@ -269,7 +270,7 @@ function OwnProfileView({
       name: c.activity.firstEvent,
       date: firstEvent ? (firstEvent.checkedInAt ?? firstEvent.eventDate) : null,
       reached: Boolean(firstEvent),
-      label: firstEvent?.title,
+      label: firstEvent ? registrationTitle(firstEvent, locale) : undefined,
       href: firstEvent && eventsOn ? routes.event(firstEvent.eventId) : undefined,
     },
     ...(projectsOn
@@ -615,7 +616,7 @@ function EventRows({ label, rows, linked }: { label: string; rows: OwnRegistrati
               </span>
               <span className={m.rowText}>
                 <span className={m.rowTitle} dir="auto">
-                  {r.title}
+                  {registrationTitle(r, locale)}
                 </span>
                 <span className={m.rowMeta}>
                   {formatDay(r.eventDate, intl)}

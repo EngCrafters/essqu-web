@@ -29,8 +29,13 @@ sequenceDiagram
 - **Unavailable.** A Core failure, a missing configuration or an invalid envelope makes the
   result `unavailable`. The page shows an error state with a retry link and the rest of the site
   keeps rendering. No sample events are substituted.
-- **Fields.** Core does not publish an event type, end time, capacity counts, programme,
-  disciplines or Arabic text, so those parts of the design stay hidden
+- **Languages.** Core sends each event's English and Arabic title and description (Core ADR 0050);
+  every event surface (homepage cards, the timeline, the event page, its registration form, the
+  member's events, page titles and search descriptions) shows the visitor's language and falls back
+  to the other, with `dir="auto"` so text in the other script lays out correctly. An event dated in
+  the past (Core ADR 0049) appears under Past events with registration closed.
+- **Fields.** Core does not publish an event type, end time, capacity counts, programme or
+  disciplines, so those parts of the design stay hidden
   ([`lib/core-api/adapter.ts`](../../lib/core-api/adapter.ts)). `availability` (`open`,
   `waitlist`, `closed`), `coverImageUrl` and `phoneRequired` drive the registration panel.
 - **Descriptions** render plain text with safe HTTP(S) links, without evaluating HTML

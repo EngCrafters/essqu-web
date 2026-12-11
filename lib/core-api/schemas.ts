@@ -40,6 +40,9 @@ export const isEventId = (value: string) => UUID.test(value)
 const isDateTime = (v: unknown): v is string =>
   typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(v) && Number.isFinite(Date.parse(v))
 
+/** An optional language text (Core ADR 0050): kept when it is a non-blank string, otherwise dropped. */
+const languageText = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null)
+
 export function parseEvent(input: unknown): Parsed<CoreEvent> {
   if (!isRecord(input)) return { ok: false }
   const { id, title, description, eventDate, location, committeeName, availability } = input
@@ -75,6 +78,11 @@ export function parseEvent(input: unknown): Parsed<CoreEvent> {
       committeeName: committeeName.trim(),
       availability: availability as CoreAvailability,
       ...(input.phoneRequired !== undefined ? { phoneRequired: input.phoneRequired as boolean } : {}),
+      // A malformed language text is dropped, not fatal: the display text is still there.
+      titleEn: languageText(input.titleEn)?.trim() ?? null,
+      titleAr: languageText(input.titleAr)?.trim() ?? null,
+      descriptionEn: languageText(input.descriptionEn),
+      descriptionAr: languageText(input.descriptionAr),
       ...(input.coverImageUrl !== undefined ? { coverImageUrl: input.coverImageUrl as string | null } : {}),
       ...(registrationForm ? { registrationForm } : {}),
     },

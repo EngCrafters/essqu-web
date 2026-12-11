@@ -184,7 +184,9 @@ export function EventsTimeline({ events, held, state, now = DEMO_NOW }: { events
               {e.type && <span className="chip">{t.platform.eventTypes[e.type]}</span>}
               <StatusBadge tone={STATUS_TONE[status]}>{t.platform.status[status]}</StatusBadge>
             </span>
-            <span className={styles.cardTitle}>{l(e.title)}</span>
+            <span className={styles.cardTitle} dir="auto">
+              {l(e.title)}
+            </span>
             <span className={styles.cardMeta}>
               {eventTimesIsolated(e.start, e.end, intl)}
               {e.location && <> · {l(e.location)}</>}
