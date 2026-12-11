@@ -106,6 +106,10 @@ export const aboutAr: AboutCopy = {
       many: (c) => `${c} مشروعًا`,
       other: (c) => `${c} مشروع`,
     })}`,
+
+
+
+
   recordYear: 'السنة',
   recordUnknown: 'غير معروف',
   recordNotShown: 'غير معروض',
