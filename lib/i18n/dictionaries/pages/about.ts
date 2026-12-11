@@ -51,8 +51,6 @@ export const aboutEn = {
   structureEyebrow: 'How it is led',
   structureTitle: 'One direction, many hands.',
   structureLead: 'Senior leadership sets the direction; committees and their teams carry the work.',
-  leadersLabel: 'The society’s senior leadership',
-  committeesLabel: (n: number) => `${n} committees`,
   structureLink: 'See the full structure',
 
   closingTitle: 'There’s a place for you here.',
@@ -126,8 +124,6 @@ export const aboutAr: AboutCopy = {
   structureEyebrow: 'كيف تُدار',
   structureTitle: 'وجهة واحدة، وأيادٍ كثيرة.',
   structureLead: 'تحدد الإدارة العليا الاتجاه، وتنهض اللجان وفرقها بالعمل.',
-  leadersLabel: 'الإدارة العليا للجماعة',
-  committeesLabel: (n: number) => `${n} لجان`,
   structureLink: 'اعرض الهيكل كاملًا',
 
   closingTitle: 'لك مكانٌ بيننا.',

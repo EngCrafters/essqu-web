@@ -13,6 +13,9 @@ import styles from './LeadershipTree.module.css'
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
 
+/** The most leaders a row holds beneath the President. */
+const ROW = 4
+
 function Profile({ position, size, bilingual }: { position: Position; size: 'lg' | 'md'; bilingual: boolean }) {
   const { t, l, locale } = useI18n()
   const holder = position.holder
@@ -54,20 +57,29 @@ function Profile({ position, size, bilingual }: { position: Position; size: 'lg'
 /**
  * One leader above, the others beneath, joined by fine connectors. A nested list, so the hierarchy
  * is real structure; the lines are decoration and draw in order on arrival. The second row takes as
- * many columns as it has leaders (up to four a row), and with none it is not drawn.
+ * many columns as it has leaders (up to four a row; more fill further rows, each hanging from its own
+ * bar, the last centred), and with none it is not drawn. `compact` is
+ * the same tree, smaller in proportion, for a narrower column such as the About page's.
  */
 export function LeadershipTree({
   leadership = LEADERSHIP,
   bilingual = false,
   labels,
+  size = 'default',
 }: {
   leadership?: typeof LEADERSHIP
   bilingual?: boolean
   /** Accessible names of the two rows, when they are not the President and Vice Presidents. */
   labels?: { root: string; second: string }
+  size?: 'default' | 'compact'
 }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const { t, dir } = useI18n()
+  // More than four beneath the President: rows of four, the last row centred under them. Each row
+  // hangs from its own bar, and a spine through the full rows' centre gap joins the bars.
+  const others = leadership.vicePresidents
+  const rows = Math.ceil(others.length / ROW)
+  const lastRow = others.length - (rows - 1) * ROW
 
   useGSAP(
     () => {
@@ -110,26 +122,45 @@ export function LeadershipTree({
   )
 
   return (
-    <div ref={rootRef} className={styles.tree}>
+    <div ref={rootRef} className={styles.tree} data-size={size === 'compact' ? size : undefined}>
       <ul className={styles.root} aria-label={labels?.root ?? t.leadership.seniorLeadership}>
         <li className={styles.top}>
           <div className={styles.president} data-part="president">
             <Profile position={leadership.president} size="lg" bilingual={bilingual} />
           </div>
-          {leadership.vicePresidents.length > 0 && (
+          {others.length > 0 && (
             <>
               <span className={styles.stem} data-part="stem" aria-hidden="true" />
-              <div className={styles.branch} style={{ '--cols': Math.min(leadership.vicePresidents.length, 4) } as CSSProperties}>
+              <div
+                className={styles.branch}
+                data-rows={rows > 1 ? rows : undefined}
+                style={{ '--cols': Math.min(others.length, ROW) } as CSSProperties}
+              >
                 <span className={styles.bar} data-part="bar" aria-hidden="true" />
                 <ul className={styles.vps} aria-label={labels?.second ?? t.leadership.vicePresidents}>
-                  {leadership.vicePresidents.map((vp) => (
-                    <li key={vp.id} className={styles.vp}>
-                      <span className={styles.drop} data-part="drop" aria-hidden="true" />
-                      <div data-part="vp">
-                        <Profile position={vp} size="md" bilingual={bilingual} />
-                      </div>
-                    </li>
-                  ))}
+                  {others.map((vp, i) => {
+                    const row = Math.floor(i / ROW)
+                    const place = i % ROW
+                    const size = row === rows - 1 ? lastRow : ROW
+                    // The first row hangs from the bar above; later rows draw their own, leader to leader.
+                    const link = row > 0 && place < size - 1
+                    const spine = rows > 1 && row < rows - 1 && place === ROW / 2 - 1
+                    const indent = rows > 1 && row === rows - 1 && place === 0 && size < ROW
+                    return (
+                      <li
+                        key={vp.id}
+                        className={styles.vp}
+                        style={indent ? ({ gridColumnStart: 1 + ROW - size } as CSSProperties) : undefined}
+                      >
+                        <span className={styles.drop} data-part="drop" aria-hidden="true" />
+                        {link && <span className={styles.link} data-part="bar" aria-hidden="true" />}
+                        {spine && <span className={styles.spine} data-part="stem" aria-hidden="true" />}
+                        <div data-part="vp">
+                          <Profile position={vp} size="md" bilingual={bilingual} />
+                        </div>
+                      </li>
+                    )
+                  })}
                 </ul>
               </div>
             </>

@@ -1,20 +1,41 @@
+/* The workspace continues the opening above it: no second band of air between them. */
 .section {
-  padding-block: var(--space-8) var(--section-space);
+  padding-block: 0 clamp(var(--space-9), 7vw, var(--space-11));
 }
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-7);
+  gap: var(--space-5);
   align-items: start;
 }
+/* The member's projects: one panel beside the editor, its list scrolling inside it. */
 .sidebar {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
-  scroll-margin-top: calc(var(--nav-height) + var(--nav-offset) + 1rem);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.sidebarHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 .sidebar h2 {
-  font-size: var(--text-h3);
+  font-size: var(--text-h4);
+  line-height: var(--leading-heading);
+}
+.newProject {
+  width: 100%;
+}
+.plus {
+  width: 16px;
+  height: 16px;
+  flex: none;
 }
 .row,
 .actions {
@@ -40,34 +61,81 @@
   font-size: var(--text-small);
   line-height: 1.7;
 }
+/* Room inside the scroll box for the focus ring. */
 .projectList {
   list-style: none;
   display: grid;
-  gap: var(--space-3);
-  padding: 0;
-  margin: 0;
+  align-content: start;
+  gap: var(--space-2);
+  padding: 4px;
+  margin: -4px;
+  max-height: 26rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .projectList button {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: var(--space-2);
   text-align: start;
   width: 100%;
   border: 1px solid var(--border);
   border-radius: var(--radius-plate);
-  background: var(--surface);
+  background: var(--background);
   color: var(--text-primary);
-  padding: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  font: inherit;
   cursor: pointer;
+  transition:
+    border-color var(--dur-hover) var(--ease-out),
+    background-color var(--dur-hover) var(--ease-out);
 }
-.projectList strong {
-  flex-basis: 100%;
+.projectList button:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+.itemTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
-.projectList small {
-  flex-basis: 100%;
+.itemMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.itemMeta small {
+  margin-inline-start: auto;
   color: var(--text-secondary);
   font-size: 0.75rem;
+}
+/* No projects yet: an invitation, not a blank column. */
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-plate);
+  background: var(--background);
+}
+.empty .gateMark {
+  width: 40px;
+  height: 40px;
+  margin-bottom: var(--space-1);
+}
+.empty strong {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+.empty p {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
 }
 .projectList button[aria-current] {
   border-color: var(--brand-primary);
@@ -118,17 +186,16 @@
   border-radius: var(--radius-card);
   background: var(--surface);
   padding: clamp(var(--space-4), 3vw, var(--space-7));
-  scroll-margin-top: calc(var(--nav-height) + var(--nav-offset) + 1rem);
 }
 .editorHeader {
   display: flex;
   align-items: start;
   gap: var(--space-4);
   justify-content: space-between;
-  padding-bottom: var(--space-5);
 }
 .editorHeader h2 {
-  font-size: clamp(1.35rem, 3vw, 1.85rem);
+  font-size: var(--text-h3);
+  line-height: var(--leading-heading);
   overflow-wrap: anywhere;
 }
 .editorHeader .badge {
@@ -182,8 +249,8 @@
   border: 0;
 }
 .sectionTitle {
-  font-size: var(--text-h3);
-  margin-bottom: var(--space-5);
+  font-size: var(--text-h4);
+  margin-bottom: var(--space-4);
   font-weight: 600;
 }
 .fields fieldset {
@@ -335,8 +402,7 @@
   background: var(--surface-soft);
   border-inline-start: 3px solid var(--brand-primary);
 }
-.info a,
-.gate > a {
+.info a {
   color: var(--brand-primary);
   text-decoration: underline;
   text-underline-offset: 0.18em;
@@ -487,23 +553,126 @@
   border-radius: var(--radius-button);
   background: var(--surface-soft);
 }
+/* The way into the workspace, beside its opening: one compact panel for each state. Its links
+   style only themselves, so a button inside keeps the design system's colours. */
 .gate {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-4);
   justify-items: start;
+  width: 100%;
+  max-width: 34rem;
+  padding: clamp(var(--space-5), 3vw, var(--space-6));
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  padding: clamp(var(--space-5), 5vw, var(--space-9));
-  max-width: 46rem;
-  margin-inline: auto;
   background: var(--surface);
+  box-shadow: var(--shadow-card-hover);
+  /* The page's scroll-padding already clears the navigation above; this keeps air below. */
+  scroll-margin-bottom: var(--space-5);
+}
+/* A drawing sheet in the site's leaf frame, on drafting grid. */
+.gateMark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50% 50% 50% 0;
+  background-color: var(--brand-soft);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 8px 8px;
+  color: var(--brand-primary);
+}
+.gateMark svg {
+  width: 22px;
+  height: 22px;
 }
 .gate h2 {
-  font-size: var(--text-h2);
+  font-size: var(--text-h3);
+  line-height: var(--leading-heading);
 }
 .gate p {
-  max-width: 54ch;
   color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+.gatePoints {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  padding-block: var(--space-4);
+  border-block: 1px solid var(--border);
+}
+.gatePoints li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  font-size: var(--text-small);
+}
+.gatePoints svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 0.25em;
+  fill: none;
+  stroke: var(--brand-primary);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gateAction {
+  width: 100%;
+}
+.gateNote a {
+  color: var(--brand-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+/* Loading: the panel's shape, quietly, until Core answers. */
+.skeleton {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+}
+.skeleton span {
+  display: block;
+  height: 0.75rem;
+  border-radius: var(--radius-chip);
+  background: var(--surface-soft);
+}
+.skeleton span:nth-child(1) {
+  width: 92%;
+}
+.skeleton span:nth-child(2) {
+  width: 74%;
+}
+.skeleton span:nth-child(3) {
+  width: 58%;
+}
+.skeleton span:last-child {
+  width: 100%;
+  height: 48px;
+  margin-top: var(--space-3);
+  border-radius: var(--radius-button);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton span {
+    animation: skeleton-pulse 1.6s ease-in-out infinite alternate;
+  }
+}
+@keyframes skeleton-pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+@media (min-width: 40rem) and (max-width: 67.99rem) {
+  .projectList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .newProject {
+    width: auto;
+    align-self: flex-start;
+  }
 }
 @media (min-width: 48rem) {
   .languageFields,
@@ -511,17 +680,26 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+@media (min-width: 64rem) {
+  .gate {
+    max-width: 30rem;
+    margin-inline-start: auto;
+  }
+}
 @media (min-width: 68rem) {
   .workspace {
-    grid-template-columns: 16rem minmax(0, 1fr);
-    gap: var(--space-8);
+    grid-template-columns: 18rem minmax(0, 1fr);
+    gap: var(--space-6);
   }
   .sidebar {
     position: sticky;
     top: calc(var(--nav-height) + var(--nav-offset) + 1.5rem);
     max-height: calc(100vh - var(--nav-height) - var(--nav-offset) - 3rem);
-    overflow-y: auto;
-    padding: 0.2rem;
+  }
+  .projectList {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

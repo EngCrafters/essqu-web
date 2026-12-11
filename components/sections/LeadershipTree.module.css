@@ -1,9 +1,25 @@
 /* ---------- Phones: an inset rail, each Vice President branching from it ---------- */
 
+/* Every dimension is a property of the tree, so a size variant (data-size) changes only these. */
 .tree {
+  --president-size: 104px;
+  --vp-size: 84px;
+  --profile-gap: var(--space-5);
+  --name-size: 1.25rem;
   --vp-gap: var(--space-7);
-  --rail-x: 52px; /* centre of the President's portrait */
+  --vp-row: 108px; /* a Vice President's row on the rail */
+  --rail-x: calc(var(--president-size) / 2); /* centre of the President's portrait */
   --connector: var(--border-strong);
+}
+
+/* A smaller tree for a narrower column (the About page), in the same proportions. */
+.tree[data-size='compact'] {
+  --president-size: 88px;
+  --vp-size: 72px;
+  --profile-gap: var(--space-4);
+  --name-size: 1.0625rem;
+  --vp-gap: var(--space-5);
+  --vp-row: 96px;
 }
 
 .root,
@@ -22,15 +38,15 @@
 .profile {
   display: flex;
   align-items: center;
-  gap: var(--space-5);
+  gap: var(--profile-gap);
 }
 
 .tree .president .portrait {
-  --size: 104px;
+  --size: var(--president-size);
 }
 
 .tree .vp .portrait {
-  --size: 84px;
+  --size: var(--vp-size);
 }
 
 .text {
@@ -57,7 +73,7 @@
 
 .name {
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: var(--name-size);
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.012em;
@@ -91,7 +107,7 @@
 .bar {
   position: absolute;
   top: 0;
-  bottom: 54px;
+  bottom: calc(var(--vp-row) / 2);
   inset-inline-start: var(--rail-x);
   width: 1px;
   background: var(--connector);
@@ -101,7 +117,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  min-height: 108px;
+  min-height: var(--vp-row);
   padding-block: var(--space-3);
   padding-inline: var(--space-6) 0;
 }
@@ -115,16 +131,44 @@
   background: var(--connector);
 }
 
+/* The joins between rows (more than four leaders): on the rail every leader already branches
+   from one line, so they are drawn only where the rows sit side by side. */
+.link,
+.spine {
+  display: none;
+}
+
 /* ---------- Tablet and up: the President centred above a balanced row ---------- */
 
 @media (min-width: 48rem) {
+  .tree {
+    --president-size: 176px;
+    --vp-size: 140px;
+    --profile-gap: var(--space-4);
+    --stem: var(--space-8);
+    --stem-space: var(--space-5);
+    --drop: var(--space-7);
+    --drop-space: var(--space-5);
+    --row-gap: var(--space-8);
+  }
+
+  .tree[data-size='compact'] {
+    --president-size: 120px;
+    --vp-size: 96px;
+    --profile-gap: var(--space-3);
+    --stem: var(--space-6);
+    --stem-space: var(--space-4);
+    --drop: var(--space-5);
+    --drop-space: var(--space-4);
+    --row-gap: var(--space-6);
+  }
+
   .top {
     align-items: center;
   }
 
   .profile {
     flex-direction: column;
-    gap: var(--space-4);
     text-align: center;
   }
 
@@ -136,17 +180,9 @@
     margin-inline: auto;
   }
 
-  .tree .president .portrait {
-    --size: 176px;
-  }
-
-  .tree .vp .portrait {
-    --size: 140px;
-  }
-
   .stem {
-    height: var(--space-8);
-    margin: var(--space-5) auto 0;
+    height: var(--stem);
+    margin: var(--stem-space) auto 0;
   }
 
   .branch {
@@ -168,7 +204,7 @@
     display: grid;
     grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
     column-gap: var(--vp-gap);
-    row-gap: var(--space-8);
+    row-gap: var(--row-gap);
   }
 
   .vp {
@@ -180,13 +216,49 @@
   .drop {
     position: static;
     width: 1px;
-    height: var(--space-7);
-    margin-bottom: var(--space-5);
+    height: var(--drop);
+    margin-bottom: var(--drop-space);
+  }
+
+  /* More than four: rows of four on eight tracks, each leader two tracks wide, so a shorter last
+     row centres beneath the full ones (the component indents its first leader). */
+  .branch[data-rows] .vps {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+
+  .branch[data-rows] .vp {
+    grid-column-end: span 2;
+  }
+
+  .link,
+  .spine {
+    display: block;
+    position: absolute;
+    top: 0;
+    background: var(--connector);
+  }
+
+  /* A lower row's bar, from this leader's centre to the next one's. */
+  .link {
+    inset-inline-start: 50%;
+    width: calc(100% + var(--vp-gap));
+    height: 1px;
+  }
+
+  /* Down the full row's centre gap, from its bar to the next row's. */
+  .spine {
+    inset-inline-start: calc(100% + var(--vp-gap) / 2);
+    width: 1px;
+    height: calc(100% + var(--row-gap));
   }
 }
 
 @media (min-width: 64rem) {
   .tree {
     --vp-gap: var(--space-10);
+  }
+
+  .tree[data-size='compact'] {
+    --vp-gap: var(--space-6);
   }
 }

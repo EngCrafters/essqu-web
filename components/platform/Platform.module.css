@@ -79,6 +79,38 @@
   }
 }
 
+/* A working page's opening: the same rhythm at a working size, and beside the copy a narrower
+   column for a panel rather than a centrepiece. Line height is left to .title, so Arabic keeps
+   its taller leading. */
+.hero[data-size='compact'] {
+  padding-top: calc(var(--nav-offset) + var(--nav-height) + clamp(var(--space-6), 4vw, var(--space-8)));
+  padding-bottom: clamp(var(--space-6), 3vw, var(--space-8));
+}
+
+/* With its panel beside it, the opening is the whole page: the usual room before the footer. */
+.hero[data-size='compact'][data-layout='split'] {
+  padding-bottom: clamp(var(--space-9), 7vw, var(--space-11));
+}
+
+.hero[data-size='compact'] .eyebrow {
+  margin-bottom: var(--space-4);
+}
+
+.hero[data-size='compact'] .title {
+  max-width: 22ch;
+  font-size: clamp(2rem, 1.55rem + 1.6vw, 2.875rem);
+}
+
+.hero[data-size='compact'] .lead {
+  margin-top: var(--space-4);
+}
+
+@media (min-width: 64rem) {
+  .hero[data-size='compact'][data-layout='split'] .heroGrid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+
 /* ---------------------------------------------------------------- sample notice */
 
 .sample {

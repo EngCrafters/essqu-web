@@ -47,8 +47,9 @@ Notes:
   Core answers all three with the same 404.
 - **Unavailable versus not found.** When Core cannot be reached, event and project pages show an
   error state with a retry link instead of a 404.
-- **Return paths after sign-in.** `/login?next=` accepts only `/profile`, `/projects/submit`,
-  `/events/{uuid}`, `/forms/{uuid}` and the `/attendance` page of each
+- **Return paths after sign-in.** `/login?next=` accepts only `/profile`, `/certificates`,
+  `/projects/submit` (alone or with `#my-projects` or `#project-editor`), `/events/{uuid}`,
+  `/forms/{uuid}` and the `/attendance` page of each
   ([`lib/member-auth/return-path.ts`](../../lib/member-auth/return-path.ts)). Anything else is
   ignored.
 - **Preview states.** Listings accept `?state=loading|empty|error` for design review.

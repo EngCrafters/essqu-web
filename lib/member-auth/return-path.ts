@@ -8,7 +8,10 @@ export function safeFormReturn(value: unknown): string | null {
   return typeof value === 'string' && /^\/forms\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\/attendance)?$/i.test(value) ? value : null
 }
 
-/** Exact member workflow destinations; never an arbitrary URL or query string. */
+/** Exact member workflow destinations, the project workspace's list and editor included; never an
+ *  arbitrary URL or query string. */
+const MEMBER_RETURNS = new Set(['/projects/submit', '/projects/submit#my-projects', '/projects/submit#project-editor', '/profile', '/certificates'])
+
 export function safeMemberReturn(value: unknown): string | null {
-  return value === '/projects/submit' || value === '/profile' || value === '/certificates' ? value : (safeEventReturn(value) ?? safeFormReturn(value))
+  return typeof value === 'string' && MEMBER_RETURNS.has(value) ? value : (safeEventReturn(value) ?? safeFormReturn(value))
 }
