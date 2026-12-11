@@ -9,16 +9,14 @@ import { Convergence } from '@/components/pages/about/Convergence'
 import styles from '@/components/pages/about/About.module.css'
 import { RecordChart } from '@/components/pages/about/RecordChart'
 import { boardLeadership } from '@/components/pages/leadership/board'
-import { trussGeometry } from '@/components/pages/leadership/truss'
+import { LeadershipTree } from '@/components/sections/LeadershipTree'
 import { StatsStrip } from '@/components/sections/StatsStrip'
 import { CtaBand } from '@/components/platform/Platform'
 import { IconArrowRight } from '@/components/ui/icons'
-import { Portrait } from '@/components/ui/Portrait'
 import { ACTIVITIES, leadPhoto } from '@/content/activities'
 import { SOCIETY_PHOTOS } from '@/content/media'
 import { OVERVIEW } from '@/content/overview'
 import { SOCIETY_FACTS } from '@/content/stats'
-import { COMMITTEES } from '@/content/structure'
 import { getLeadership } from '@/lib/core-api/leadership.server'
 import { recordYears, statsFor } from '@/lib/core-api/statistics'
 import { getPublicStatistics } from '@/lib/core-api/statistics.server'
@@ -33,13 +31,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.platform.aboutPage.metaTitle, description: t.platform.aboutPage.metaDescription }
 }
 
-/** The leadership drawing's frame, in truss units: room above the apex and below the deck. */
-const FRAME = { x: -20, y: -330, w: 1240, h: 810 }
-/** The President sits above the apex, joined to it by a stem, so the hierarchy reads top-down. */
-const PRESIDENT_SEAT = -220
-const at = (x: number, y: number) =>
-  ({ left: `${((x - FRAME.x) / FRAME.w) * 100}%`, top: `${((y - FRAME.y) / FRAME.h) * 100}%` }) as CSSProperties
-
 export default async function AboutPage() {
   if (gatePage('about') === 'coming-soon') return <ComingSoon module="about" />
   const { t, l, locale } = await getI18n()
@@ -51,16 +42,6 @@ export default async function AboutPage() {
   const currentYear = Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Muscat' }).format(new Date()))
   const record = statistics?.chart ? recordYears(statistics.chart, currentYear) : null
   const board = boardLeadership(tree)
-  const committeeCount = tree ? tree.committees.filter((cm) => !cm.board).length : COMMITTEES.length
-  const others = board?.vicePresidents ?? []
-  // The deck has room for every leader on the upper chord, however many there are.
-  const truss = trussGeometry(Math.max(committeeCount, others.length + 1, 2), others.length)
-  const seats = board
-    ? [
-        { position: board.president, joint: { x: truss.apex.x, y: PRESIDENT_SEAT }, rank: 'president' as const },
-        ...others.map((position, i) => ({ position, joint: truss.upper[truss.vpIndex[i]!]!, rank: 'vp' as const })),
-      ]
-    : []
 
   return (
     <>
@@ -209,7 +190,7 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      {/* How the society is led, in miniature. */}
+      {/* How the society is led: the Board Administration's leaders, drawn by the home page's tree. */}
       <section id="structure" className="section" style={{ borderTop: '1px solid var(--border)', scrollMarginTop: 'var(--nav-height)' }} aria-labelledby="structure-title">
         <div className={`container ${styles.teaser}`}>
           <div>
@@ -225,49 +206,19 @@ export default async function AboutPage() {
               <IconArrowRight className="btn__arrow" />
             </Link>
           </div>
-          <figure className={styles.leaders} aria-label={c.leadersLabel}>
-            <svg className={styles.teaserDrawing} viewBox={`${FRAME.x} ${FRAME.y} ${FRAME.w} ${FRAME.h}`} aria-hidden="true" focusable="false">
-              {truss.members.map((m, i) => (
-                <line
-                  key={i}
-                  x1={m.a.x}
-                  y1={m.a.y}
-                  x2={m.b.x}
-                  y2={m.b.y}
-                  data-kind={m.kind}
-                  strokeWidth={m.kind === 'web' ? 3 : m.kind === 'rafter' ? 5 : 7}
-                />
-              ))}
-              <line x1={truss.apex.x} y1={PRESIDENT_SEAT} x2={truss.apex.x} y2={truss.apex.y} data-kind="rafter" strokeWidth={5} />
-              <circle cx={truss.apex.x} cy={truss.apex.y} r="12" />
-              {truss.upper.map((j, i) => (truss.vpIndex.includes(i) ? null : <circle key={`u${i}`} cx={j.x} cy={j.y} r="8" />))}
-              {truss.deck.map((j, i) => (
-                <circle key={`d${i}`} cx={j.x} cy={j.y} r="12" />
-              ))}
-            </svg>
-            <ul className={styles.seats} data-reveal="stagger">
-              {seats.map(({ position, joint, rank }) => (
-                <li key={position.id} className={styles.seat} data-rank={rank} style={at(joint.x, joint.y)}>
-                  <Portrait
-                    person={position.holder}
-                    size="sm"
-                    alt={position.holder ? l(position.holder.name) : ''}
-                    className={styles.seatPortrait}
-                  />
-                  <span className={styles.seatRole}>{l(position.title)}</span>
-                  <span className={styles.seatName}>{position.holder ? l(position.holder.name) : t.leadership.nameToBeAnnounced}</span>
-                </li>
-              ))}
-            </ul>
-            {!board && (
+          <div className={styles.leaders}>
+            {board ? (
+              <LeadershipTree
+                leadership={board}
+                size="compact"
+                labels={{ root: t.leadership.seniorLeadership, second: t.leadership.seniorLeadership }}
+              />
+            ) : (
               <p className={styles.recordsNote}>
                 <strong>{t.leadership.noneStrong}</strong> {t.leadership.noneBody}
               </p>
             )}
-            <figcaption className={styles.deckLabel} style={at(600, truss.deck[0]!.y + 46)}>
-              {c.committeesLabel(committeeCount)}
-            </figcaption>
-          </figure>
+          </div>
         </div>
       </section>
 

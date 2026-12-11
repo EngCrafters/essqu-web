@@ -333,7 +333,11 @@ and [`lib/core-api/member-projects.ts`](../../lib/core-api/member-projects.ts):
 
 The Projects page links to the editor (`/projects/submit#project-editor`) and to the member's list
 (`/projects/submit#my-projects`). Both appear only once the list has loaded, so the page scrolls to
-the linked one then.
+the linked one then, after the webfonts load (their arrival changes the height above it). Until
+then (signed out, not yet a member, or Core unavailable) the page shows an access panel beside its
+introduction, and the same links bring that panel into view. Its Sign in button goes to
+`/login?next=` with the page and the anchor, so a member returns to the list or the editor they
+asked for.
 
 1. List own projects: `GET /me/projects?offset=n`, 30 per page.
 2. Create: `POST /me/projects {operation:"create", content}`. Save:
@@ -410,10 +414,11 @@ minute.
    tree is unavailable instead of showing a partial or private one.
 5. **Home and About** (Core ADR 0039). Both pages' leadership sections show the Board
    Administration's appointed leaders from the same answer
-   ([`board.ts`](../../components/pages/leadership/board.ts)): the highest-ranked leader of the
-   committee itself above, every other Board and Board-team leader below, titled with their position
-   (and team), the row as wide as there are leaders. With nobody appointed, or Core unavailable,
-   the sections say no leaders are appointed yet and name nobody.
+   ([`board.ts`](../../components/pages/leadership/board.ts)) through the same `LeadershipTree`,
+   drawn smaller on About (`size="compact"`): the highest-ranked leader of the committee itself
+   above, every other Board and Board-team leader below, titled with their position (and team), in
+   rows of up to four with the last row centred. With nobody appointed, or Core unavailable, the
+   sections say no leaders are appointed yet and name nobody.
 
 ## Public statistics (Core ADR 0039)
 

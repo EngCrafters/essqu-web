@@ -82,6 +82,12 @@ describe('sign-in return to the profile', () => {
     for (const bad of ['/profile?x=1', '/profile/../admin', '//evil.example/profile', 'https://evil.example/profile', '/profile#settings'])
       assert.equal(safeMemberReturn(bad), null, bad)
   })
+  it('returns to the project workspace, its list or its editor, and nowhere else on that page', () => {
+    for (const good of ['/projects/submit', '/projects/submit#my-projects', '/projects/submit#project-editor'])
+      assert.equal(safeMemberReturn(good), good)
+    for (const bad of ['/projects/submit#project-history', '/projects/submit?x=1#my-projects', '/projects/submit#my-projects#x', '/projects/submit/#my-projects', 'https://evil.example/projects/submit#my-projects'])
+      assert.equal(safeMemberReturn(bad), null, bad)
+  })
 })
 
 describe('profile edits', () => {

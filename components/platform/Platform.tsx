@@ -23,6 +23,7 @@ export function PlatformHero({
   visual,
   layout = 'split',
   tone = 'paper',
+  size = 'default',
   trail,
   children,
 }: {
@@ -34,10 +35,12 @@ export function PlatformHero({
   visual?: ReactNode
   layout?: 'split' | 'stack'
   tone?: 'paper' | 'surface' | 'blueprint'
+  /** `compact` opens a working page (the project workspace): a smaller title, less air. */
+  size?: 'default' | 'compact'
   children?: ReactNode
 }) {
   return (
-    <header className={styles.hero} data-layout={layout} data-tone={tone}>
+    <header className={styles.hero} data-layout={layout} data-tone={tone} data-size={size === 'compact' ? size : undefined}>
       <div className={`container ${styles.heroGrid}`}>
         <div className={styles.heroCopy}>
           {trail}

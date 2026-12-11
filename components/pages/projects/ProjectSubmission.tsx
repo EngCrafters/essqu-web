@@ -1,8 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useI18n } from '@/components/i18n/I18nProvider'
+import { PlatformHero } from '@/components/platform/Platform'
+import { IconArrowRight, IconPlus } from '@/components/ui/icons'
 import { DISCIPLINE_BY_ID } from '@/content/disciplines'
 import { TECHNOLOGIES as TECHNOLOGY_LABELS, PROJECT_TYPES } from '@/content/platform/taxonomy'
 import { DISCIPLINES, TYPES, STAGES, TECHNOLOGIES, isProjectContent, safeProjectLink, type Localized, type ProjectContent } from '@/lib/core-api/projects'
@@ -19,7 +21,28 @@ import { memberCall } from '@/lib/core-api/member-events'
 import { IMAGE_TYPES, STORED_LONGEST } from '@/lib/core-api/images'
 import { describeReport, prepareUpload, uploadProblem, type OptimizationReport } from '@/lib/core-api/image-upload'
 import { memberAuthClient, type MemberAuthSettings } from '@/lib/member-auth/client'
+import { routes } from '@/lib/routes'
 import styles from './ProjectSubmission.module.css'
+
+/** The workspace's own anchors: the Projects page links to both, and sign-in returns to them. */
+const ANCHORS = ['#my-projects', '#project-editor']
+const onHashChange = (change: () => void) => {
+  window.addEventListener('hashchange', change)
+  return () => window.removeEventListener('hashchange', change)
+}
+/** Sign-in comes back to this page, and to the list or editor the visitor was opening. */
+const signInHref = (anchor: string) => `/login?next=${encodeURIComponent(`${routes.projectSubmit}${ANCHORS.includes(anchor) ? anchor : ''}`)}`
+/** The workspace's emblem: a drawing sheet, in the leaf frame the site's portraits use. */
+function SheetMark() {
+  return (
+    <span className={styles.gateMark} aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+        <path d="M14 3v5h5M9 13h6M9 17h4" />
+      </svg>
+    </span>
+  )
+}
 
 const words = (en: string, ar: string): Localized => ({ en, ar })
 const blank = (): Localized => words('', '')
@@ -156,8 +179,19 @@ function ImagePreview({ settings, base, project, media }: { settings: MemberAuth
   )
 }
 
-export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: MemberAuthSettings | null; baseUrl: string | null }) {
+export function ProjectSubmission({
+  authSettings,
+  baseUrl,
+  trail,
+}: {
+  authSettings: MemberAuthSettings | null
+  baseUrl: string | null
+  /** The breadcrumbs above the workspace's title. */
+  trail?: ReactNode
+}) {
   const { l, t, intl } = useI18n()
+  const hash = useSyncExternalStore(onHashChange, () => window.location.hash, () => '')
+  const gateRef = useRef<HTMLDivElement>(null)
   const [gate, setGate] = useState<'loading' | 'ready' | 'SIGNED_OUT' | 'MEMBER_REQUIRED' | 'UNAVAILABLE'>(authSettings && baseUrl ? 'loading' : 'UNAVAILABLE')
   const [projects, setProjects] = useState<ProjectRecord[]>([])
   const [total, setTotal] = useState(0)
@@ -186,8 +220,20 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
     live.current = { id: record?.id, dirty, revision }
   }, [record?.id, dirty, revision])
   // /projects links straight to the editor or to the member's list; both appear only once loaded.
+  // Until then (signed out, or not a member yet) the same links bring the access panel into view.
+  // The scroll waits for the webfonts, whose arrival changes the opening's height above the target.
   useEffect(() => {
-    if (gate === 'ready') document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: 'start' })
+    const anchor = window.location.hash
+    const target =
+      gate === 'ready' ? document.getElementById(anchor.slice(1)) : gate !== 'loading' && ANCHORS.includes(anchor) ? gateRef.current : null
+    if (!target) return
+    let active = true
+    void document.fonts.ready.then(() => {
+      if (active) target.scrollIntoView({ block: gate === 'ready' ? 'start' : 'nearest' })
+    })
+    return () => {
+      active = false
+    }
   }, [gate])
   const editable = !record || canEditProject(record)
   const disabled = pending || !editable || conflict
@@ -580,78 +626,123 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
     </Repeat>
   )
 
-  if (gate !== 'ready')
-    return (
-      <section className={`container ${styles.section}`}>
-        <div className={styles.gate} role={gate === 'loading' ? 'status' : 'alert'}>
-          <h2>
+  // Until the list has loaded, the opening holds the way in: sign-in, membership or a retry.
+  const access = gate !== 'ready' && (
+    <div ref={gateRef} className={styles.gate} data-state={gate} role={gate === 'loading' ? 'status' : 'alert'}>
+      <SheetMark />
+      <h2>
+        {l(
+          gate === 'loading'
+            ? words('Opening your workspace…', 'جارٍ فتح مساحة مشاريعك…')
+            : gate === 'SIGNED_OUT'
+              ? words('Your next idea starts here.', 'هنا تبدأ فكرتك القادمة.')
+              : gate === 'MEMBER_REQUIRED'
+                ? words('A space for society members', 'مساحة لأعضاء الجماعة')
+                : words('Projects are temporarily unavailable', 'المشاريع غير متاحة مؤقتًا'),
+        )}
+      </h2>
+      {gate === 'loading' ? (
+        <span className={styles.skeleton} aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <span />
+        </span>
+      ) : gate === 'SIGNED_OUT' ? (
+        <>
+          <p>
             {l(
-              gate === 'loading'
-                ? words('Opening your workspace…', 'جارٍ فتح مساحة مشاريعك…')
-                : gate === 'SIGNED_OUT'
-                  ? words('Your next idea starts here.', 'هنا تبدأ فكرتك القادمة.')
-                  : gate === 'MEMBER_REQUIRED'
-                    ? words('A space for society members', 'مساحة لأعضاء الجماعة')
-                    : words('Projects are temporarily unavailable', 'المشاريع غير متاحة مؤقتًا'),
+              words(
+                'Sign in with your Engineering Society account to save a draft or follow your project.',
+                'سجّل الدخول بحساب الجماعة الهندسية لحفظ مسودة أو متابعة مشروعك.',
+              ),
             )}
-          </h2>
-          {gate === 'SIGNED_OUT' ? (
-            <>
-              <p>
-                {l(
-                  words(
-                    'Sign in with your Engineering Society account to save a draft or follow your project.',
-                    'سجّل الدخول بحساب الجماعة الهندسية لحفظ مسودة أو متابعة مشروعك.',
-                  ),
-                )}
-              </p>
-              <Link className="btn btn--primary" href="/login?next=%2Fprojects%2Fsubmit">
-                {l(words('Sign in', 'تسجيل الدخول'))}
+          </p>
+          <ul className={styles.gatePoints}>
+            {[
+              words('Save private drafts as you go', 'احفظ مسوداتك الخاصة أولًا بأول'),
+              words('Follow the review and its feedback', 'تابع المراجعة وملاحظاتها'),
+              words('Approved projects are published on the Projects page', 'تُنشر المشاريع المعتمدة في صفحة المشاريع'),
+            ].map((point) => (
+              <li key={point.en}>
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                  <path d="M3.5 8.5l3 3 6-7" />
+                </svg>
+                {l(point)}
+              </li>
+            ))}
+          </ul>
+          <Link className={`btn btn--primary ${styles.gateAction}`} href={signInHref(hash)}>
+            {l(words('Sign in', 'تسجيل الدخول'))}
+            <IconArrowRight className="btn__arrow" />
+          </Link>
+          <p className={styles.gateNote}>
+            {l(words('Not a member yet?', 'لست عضوًا بعد؟'))} <Link href={routes.register}>{t.nav.join}</Link>
+          </p>
+        </>
+      ) : (
+        <>
+          <p>
+            {gate === 'MEMBER_REQUIRED'
+              ? errorText('MEMBER_REQUIRED')
+              : l(words('Try again shortly. Saved drafts remain private and secure.', 'حاول بعد قليل. تبقى مسوداتك المحفوظة خاصة وآمنة.'))}
+          </p>
+          <div className={styles.actions}>
+            {gate === 'MEMBER_REQUIRED' && (
+              <Link href={routes.register} className="btn btn--primary">
+                {l(words('Membership registration', 'التسجيل في العضوية'))}
               </Link>
-            </>
-          ) : (
-            gate !== 'loading' && (
-              <>
-                <p>
-                  {gate === 'MEMBER_REQUIRED'
-                    ? errorText('MEMBER_REQUIRED')
-                    : l(words('Try again shortly. Saved drafts remain private and secure.', 'حاول بعد قليل. تبقى مسوداتك المحفوظة خاصة وآمنة.'))}
-                </p>
-                <div className={styles.actions}>
-                  {gate === 'MEMBER_REQUIRED' && (
-                    <Link href="/register" className="btn btn--primary">
-                      {l(words('Membership registration', 'التسجيل في العضوية'))}
-                    </Link>
-                  )}
-                  <button
-                    type="button"
-                    className="btn btn--outline"
-                    onClick={() => {
-                      setGate('loading')
-                      setReloadKey((value) => value + 1)
-                    }}
-                  >
-                    {l(words('Try again', 'إعادة المحاولة'))}
-                  </button>
-                </div>
-              </>
-            )
+            )}
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => {
+                setGate('loading')
+                setReloadKey((value) => value + 1)
+              }}
+            >
+              {l(words('Try again', 'إعادة المحاولة'))}
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  )
+  // One section: the opening, then (once the list loads) the member's projects and the editor.
+  const hero = (
+    <PlatformHero
+      eyebrow={l(words('The Engineering Society · Project workspace', 'الجماعة الهندسية · مساحة المشاريع'))}
+      title={l(words('Your project’s value begins the moment you share it.', 'قيمة مشروعك تبدأ لحظة مشاركته.'))}
+      lead={
+        <p>
+          {l(
+            words(
+              'Great projects aren’t born complete. Open a window onto your team’s journey: the passion of trying, the work behind the scenes, and the moment you arrive.',
+              'المشاريع العظيمة لا تُولد مكتملة؛ افتح نافذة لفريقك يرى من خلالها الجميع شغف المحاولة، وكواليس التطوير، ولحظة الوصول.',
+            ),
           )}
-          <Link href="/projects">{l(words('Back to projects', 'العودة إلى المشاريع'))}</Link>
-        </div>
-      </section>
-    )
+        </p>
+      }
+      layout={access ? 'split' : 'stack'}
+      size="compact"
+      tone="paper"
+      trail={trail}
+      visual={access || undefined}
+    />
+  )
+  if (gate !== 'ready') return <>{hero}</>
 
-  return (
+  const workspace = (
     <section className={`container ${styles.section}`}>
       <div className={styles.workspace}>
         <aside id="my-projects" className={styles.sidebar} aria-label={l(words('My projects', 'مشاريعي'))}>
-          <div className={styles.row}>
+          <div className={styles.sidebarHead}>
             <h2>{l(words('My projects', 'مشاريعي'))}</h2>
             <span className={styles.count}>{total}</span>
           </div>
-          <button type="button" className="btn btn--primary" onClick={() => selectProject(null)} disabled={pending}>
-            {l(words('New project', 'مشروع جديد'))} +
+          <button type="button" className={`btn btn--primary btn--compact ${styles.newProject}`} onClick={() => selectProject(null)} disabled={pending}>
+            <IconPlus className={styles.plus} />
+            {l(words('New project', 'مشروع جديد'))}
           </button>
           <p className={styles.hint}>
             {l(
@@ -661,23 +752,32 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
               ),
             )}
           </p>
-          <ul className={styles.projectList}>
-            {projects.map((project) => (
-              <li key={project.id}>
-                <button type="button" aria-current={record?.id === project.id ? 'true' : undefined} onClick={() => selectProject(project)} disabled={pending}>
-                  <strong>
-                    {l(project.content.title) || project.content.title.en || project.content.title.ar || l(words('Untitled project', 'مشروع بلا عنوان'))}
-                  </strong>
-                  <span className={styles.badge} data-status={project.status}>
-                    {l(labels[project.status])}
-                  </span>
-                  {project.publishedRevision !== null && <span className={styles.publicBadge}>{l(labels.published)}</span>}
-                  <small>{date(project.updatedAt)}</small>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {!projects.length && <p className={styles.hint}>{l(words('Your first project begins with a draft.', 'ابدأ مشروعك الأول بمسودة.'))}</p>}
+          {projects.length > 0 ? (
+            <ul className={styles.projectList}>
+              {projects.map((project) => (
+                <li key={project.id}>
+                  <button type="button" aria-current={record?.id === project.id ? 'true' : undefined} onClick={() => selectProject(project)} disabled={pending}>
+                    <strong className={styles.itemTitle}>
+                      {l(project.content.title) || project.content.title.en || project.content.title.ar || l(words('Untitled project', 'مشروع بلا عنوان'))}
+                    </strong>
+                    <span className={styles.itemMeta}>
+                      <span className={styles.badge} data-status={project.status}>
+                        {l(labels[project.status])}
+                      </span>
+                      {project.publishedRevision !== null && <span className={styles.publicBadge}>{l(labels.published)}</span>}
+                      <small>{date(project.updatedAt)}</small>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className={styles.empty}>
+              <SheetMark />
+              <strong>{l(words('No projects yet', 'لا توجد مشاريع بعد'))}</strong>
+              <p>{l(words('Your first project begins with a draft.', 'ابدأ مشروعك الأول بمسودة.'))}</p>
+            </div>
+          )}
           {total > 30 && (
             <nav className={styles.actions} aria-label={l(words('Project pages', 'صفحات المشاريع'))}>
               <button
@@ -767,7 +867,7 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
                   {l(words('Reload saved version', 'إعادة تحميل النسخة المحفوظة'))}
                 </button>
               )}
-              {problem === 'SIGNED_OUT' && <Link href="/login?next=%2Fprojects%2Fsubmit">{l(words('Sign in', 'تسجيل الدخول'))}</Link>}
+              {problem === 'SIGNED_OUT' && <Link href={signInHref('#project-editor')}>{l(words('Sign in', 'تسجيل الدخول'))}</Link>}
             </div>
           )}
           <nav className={styles.sectionNav} aria-label={l(words('Submission sections', 'أقسام الطلب'))}>
@@ -1473,5 +1573,11 @@ export function ProjectSubmission({ authSettings, baseUrl }: { authSettings: Mem
         </section>
       </div>
     </section>
+  )
+  return (
+    <>
+      {hero}
+      {workspace}
+    </>
   )
 }
