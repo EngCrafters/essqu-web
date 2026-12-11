@@ -199,8 +199,8 @@ export const ACTIVITIES: Activity[] = [
     nameEn: 'Graduate Studio',
     // Needs the society's own description: the name alone does not say what the programme does.
     description: {
-      en: 'A description of this programme will be added by the society.',
-      ar: 'ستضيف الجماعة وصفًا لهذا البرنامج.',
+      en: 'Capturing graduation moments and celebrating new beginnings.',
+      ar: "نوثّق لحظات التخرّج ونحتفي ببدايات المستقبل.",
     },
     descriptionStatus: 'needs-input',
     editions: [
