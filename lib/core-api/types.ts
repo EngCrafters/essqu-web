@@ -14,12 +14,19 @@ export type CoreAvailability = 'open' | 'waitlist' | 'closed'
 export interface CoreEvent {
   /** UUID. */
   id: string
-  /** Single-language text, as the committee wrote it. */
+  /** The display title: the English one when there is one, otherwise the Arabic (Core ADR 0050). */
   title: string
-  /** Plain text; blank lines separate paragraphs. */
+  /** The display description; plain text, blank lines separate paragraphs. */
   description: string
-  /** ISO 8601 date-time with offset (the event's start; v1 has no end time). */
+  /** Core ADR 0050: each language's text, null where the event has none. Absent from an older Core. */
+  titleEn?: string | null
+  titleAr?: string | null
+  descriptionEn?: string | null
+  descriptionAr?: string | null
+  /** ISO 8601 date-time with offset: the event's start. */
   eventDate: string
+  /** Core ADR 0051: the optional end, after the start; null or absent without one. */
+  endsAt?: string | null
   location: string | null
   committeeName: string
   availability: CoreAvailability

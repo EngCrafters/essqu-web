@@ -123,6 +123,12 @@ The website does **not** call `GET /health`.
 - **Events.** `schemas.ts` validates each event. An invalid event is dropped and counted in a log
   line; an invalid envelope fails the read as `invalid-response`. `getCoreEvent` also rejects a
   record whose `id` differs from the requested one. `adapter.ts` maps:
+  - `title` and `description` to both languages (Core ADR 0050): each language's own text
+    (`titleEn`, `titleAr`, `descriptionEn`, `descriptionAr`), otherwise the other language's,
+    otherwise the display text an older Core sends alone. Each language's description is split into
+    its own summary and paragraphs; a malformed language text is dropped, not the event;
+  - `endsAt` (Core ADR 0051) to the view's `end` when it is a date after the start (otherwise it is
+    dropped, not the event): the time range, and an event counts as past once it ends;
   - `committeeName` to a known committee or a plain name;
   - `availability` to the panel state;
   - `coverImageUrl` to `/media/events/{id}?v=…`, plus a `srcSet` of the 300 px and 600 px copies

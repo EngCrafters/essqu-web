@@ -132,7 +132,7 @@ function Register({ event, i18n, variant }: Props & { variant: 'primary' | 'seco
 /** The title opens the event's page; the text keeps the section's own styling. */
 function EventTitle({ event, i18n, className, part }: Props & { className: string; part?: string }) {
   return (
-    <h3 id={`${event.id}-title`} className={className} data-part={part}>
+    <h3 id={`${event.id}-title`} className={className} data-part={part} dir="auto">
       <Link href={routes.event(event.id)} className={styles.titleLink}>
         {i18n.l(event.title)}
       </Link>
@@ -175,7 +175,7 @@ function FeaturedEvent({ event, i18n }: Props) {
           {event.type ? <> · {t.events.types[event.type]}</> : event.organiser && ` · ${isolate(l(event.organiser))}`}
         </p>
         <EventTitle event={event} i18n={i18n} className={styles.featuredTitle} part="text" />
-        <p className={styles.description} data-part="text">
+        <p className={styles.description} data-part="text" dir="auto">
           {l(event.description)}
         </p>
         <div data-part="text">
@@ -206,7 +206,9 @@ function EventRow({ event, i18n }: Props) {
           </p>
         )}
         <EventTitle event={event} i18n={i18n} className={styles.rowTitle} />
-        <p className={styles.description}>{l(event.description)}</p>
+        <p className={styles.description} dir="auto">
+          {l(event.description)}
+        </p>
       </div>
       <Meta event={event} i18n={i18n} className={styles.rowMeta} />
       <div className={styles.rowAction}>

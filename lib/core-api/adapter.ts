@@ -10,11 +10,37 @@ import { descriptionTokens, plainDescription } from '@/lib/event-description'
 /*
  * Core API DTO → the site's own view models. Presentation only: it splits text into paragraphs,
  * picks a decorative drawing and recognises a committee the site already names. It invents no
- * facts: no type, end time, capacity, programme, discipline or photograph that Core didn't send.
+ * facts: no type, end time, capacity, programme, discipline or photograph that Core didn't send
+ * (an end time comes only from Core's `endsAt`, Core ADR 0051).
  */
 
-/** Core text is single-language (as the committee wrote it); it reads the same in both languages. */
+/** Text Core has in one language only (a place, a committee's name): it reads the same in both. */
 const both = (value: string): Localized => ({ en: value, ar: value })
+
+/**
+ * An event's title or description in both languages (Core ADR 0050): each language's own text,
+ * otherwise the other language's, otherwise the display text an older Core sends alone.
+ */
+function inBoth(en: string | null | undefined, ar: string | null | undefined, display: string): Localized {
+  return { en: en ?? ar ?? display, ar: ar ?? en ?? display }
+}
+
+/**
+ * The description split for each language: the summary, and the remaining paragraphs side by side.
+ * One language may have more paragraphs than the other; the missing ones are empty and are not shown.
+ */
+function describe(event: CoreEvent): { summary: Localized; about: Localized[] } {
+  const text = inBoth(event.descriptionEn, event.descriptionAr, event.description)
+  const en = splitDescription(text.en)
+  const ar = splitDescription(text.ar)
+  const about = Array.from({ length: Math.max(en.about.length, ar.about.length) }, (_, i) => ({
+    en: en.about[i] ?? '',
+    ar: ar.about[i] ?? '',
+  }))
+  return { summary: { en: en.summary, ar: ar.summary }, about }
+}
+
+const titleOf = (event: CoreEvent) => inBoth(event.titleEn, event.titleAr, event.title)
 
 /** Longest summary shown whole under a title or on a card; longer openings are shortened. */
 const SUMMARY_MAX = 280
@@ -92,15 +118,17 @@ export function organiserFor(committeeName: string): { organizer?: string; organ
 
 /** /events and /events/[slug]. */
 export function toEventView(event: CoreEvent): EventView {
-  const { summary, about } = splitDescription(event.description)
+  const { summary, about } = describe(event)
+  const title = titleOf(event)
   return {
     slug: event.id,
     sample: false,
-    title: both(event.title),
+    title,
     start: event.eventDate,
+    ...(event.endsAt ? { end: event.endsAt } : {}),
     location: event.location ? both(event.location) : null,
-    summary: both(summary),
-    about: about.map(both),
+    summary,
+    about,
     disciplines: [],
     ...organiserFor(event.committeeName),
     registration: event.availability,
@@ -110,7 +138,7 @@ export function toEventView(event: CoreEvent): EventView {
     ...(event.registrationForm ? { registrationForm: event.registrationForm } : {}),
     ...(event.coverImageUrl
       ? {
-          image: coverImage(event.id, event.coverImageUrl, both(event.title)),
+          image: coverImage(event.id, event.coverImageUrl, title),
         }
       : {}),
   }
@@ -136,18 +164,20 @@ export function organiserName(committeeName: string): Localized | undefined {
 /** The homepage's events section. */
 export function toHomeEvent(event: CoreEvent): HomeEvent {
   const organiser = organiserName(event.committeeName)
+  const title = titleOf(event)
   return {
     id: event.id,
     sample: false,
-    title: both(event.title),
+    title,
     start: event.eventDate,
+    ...(event.endsAt ? { end: event.endsAt } : {}),
     location: event.location ? both(event.location) : null,
-    description: both(splitDescription(event.description).summary),
+    description: describe(event).summary,
     registration: event.availability,
     drawing: drawingFor(event.id),
     ...(event.coverImageUrl
       ? {
-          image: coverImage(event.id, event.coverImageUrl, both(event.title)),
+          image: coverImage(event.id, event.coverImageUrl, title),
         }
       : {}),
     ...(organiser ? { organiser } : {}),
