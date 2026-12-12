@@ -17,7 +17,7 @@ import type { MediaImage } from './media'
 export type EventType = 'workshop' | 'talk' | 'site-visit' | 'competition'
 
 /** `preview` = the platform cannot take registrations yet (the only honest state today). */
-export type RegistrationStatus = 'open' | 'waitlist' | 'closed' | 'preview'
+export type RegistrationStatus = 'open' | 'waitlist' | 'full' | 'not_open' | 'closed' | 'none' | 'preview'
 
 export interface SocietyEvent {
   id: string

@@ -1,15 +1,15 @@
 import type { DrawingId } from '@/components/ui/drawings'
 import type { HomeEvent } from '@/content/events'
-import type { EventView } from '@/content/platform/events'
+import type { EventView, Written } from '@/content/platform/events'
 import { COMMITTEES } from '@/content/structure'
 import type { Localized } from '@/lib/i18n'
 import { imageSrcSet, STORED_LONGEST } from './images'
 import type { CoreEvent } from './types'
-import { descriptionTokens, plainDescription } from '@/lib/event-description'
+import { parseDescription, plainDescription, shownText } from '@/lib/event-description'
 
 /*
- * Core API DTO → the site's own view models. Presentation only: it splits text into paragraphs,
- * picks a decorative drawing and recognises a committee the site already names. It invents no
+ * Core API DTO → the site's own view models. Presentation only: it takes the summary off a
+ * description, picks a decorative drawing and recognises a committee the site already names. It invents no
  * facts: no type, end time, capacity, programme, discipline or photograph that Core didn't send
  * (an end time comes only from Core's `endsAt`, Core ADR 0051).
  */
@@ -18,7 +18,7 @@ import { descriptionTokens, plainDescription } from '@/lib/event-description'
 const both = (value: string): Localized => ({ en: value, ar: value })
 
 /**
- * An event's title or description in both languages (Core ADR 0050): each language's own text,
+ * An event's title in both languages (Core ADR 0050): each language's own text,
  * otherwise the other language's, otherwise the display text an older Core sends alone.
  */
 function inBoth(en: string | null | undefined, ar: string | null | undefined, display: string): Localized {
@@ -26,35 +26,30 @@ function inBoth(en: string | null | undefined, ar: string | null | undefined, di
 }
 
 /**
- * The description split for each language: the summary, and the remaining paragraphs side by side.
- * One language may have more paragraphs than the other; the missing ones are empty and are not shown.
+ * The description for each page language (Core ADR 0050, 0053): that language's own text, otherwise
+ * the other one's, each split on its own into the summary and what follows it.
  */
-function describe(event: CoreEvent): { summary: Localized; about: Localized[] } {
-  const text = inBoth(event.descriptionEn, event.descriptionAr, event.description)
-  const en = splitDescription(text.en)
-  const ar = splitDescription(text.ar)
-  const about = Array.from({ length: Math.max(en.about.length, ar.about.length) }, (_, i) => ({
-    en: en.about[i] ?? '',
-    ar: ar.about[i] ?? '',
-  }))
-  return { summary: { en: en.summary, ar: ar.summary }, about }
+function describe(event: CoreEvent): { summary: Localized; description: Record<'en' | 'ar', Written | null> } {
+  const texts = {
+    // An older Core sends the display text alone.
+    en: event.descriptionEn ?? (event.descriptionAr ? null : event.description),
+    ar: event.descriptionAr,
+  }
+  const forPage = (language: 'en' | 'ar') => {
+    const shown = shownText(texts, language)
+    if (!shown) return { summary: '', rest: null }
+    const { summary, rest } = splitDescription(shown.text, shown.language)
+    return { summary, rest: rest ? { text: rest, language: shown.language } : null }
+  }
+  const en = forPage('en')
+  const ar = forPage('ar')
+  return { summary: { en: en.summary, ar: ar.summary }, description: { en: en.rest, ar: ar.rest } }
 }
 
 const titleOf = (event: CoreEvent) => inBoth(event.titleEn, event.titleAr, event.title)
 
 /** Longest summary shown whole under a title or on a card; longer openings are shortened. */
 const SUMMARY_MAX = 280
-
-/**
- * Core keeps line breaks (its own pages render the text pre-wrapped), so every non-empty line is
- * a paragraph here.
- */
-export function paragraphs(text: string): string[] {
-  return text
-    .split(/\r?\n/)
-    .map((line) => line.replace(/\s+/g, ' ').trim())
-    .filter(Boolean)
-}
 
 function shorten(text: string, max: number) {
   if (text.length <= max) return text
@@ -64,16 +59,19 @@ function shorten(text: string, max: number) {
 }
 
 /**
- * The summary is the description's first paragraph; "About this event" holds the rest, so nothing
- * is said twice. A long first paragraph is shortened for the summary and kept whole below.
+ * The summary is the description's first line when it is a short sentence; "About this event" then
+ * holds the rest, as it was typed, so nothing is said twice. A long first line, one with a link or a
+ * description that opens with a heading or a list is summed up, and kept whole below.
  */
-export function splitDescription(description: string): { summary: string; about: string[] } {
-  const all = paragraphs(description)
-  const original = all[0] ?? ''
-  const first = plainDescription(original)
-  if (descriptionTokens(original).some((token) => token.href)) return { summary: shorten(first, SUMMARY_MAX), about: all }
-  if (first.length <= SUMMARY_MAX) return { summary: first, about: all.slice(1) }
-  return { summary: shorten(first, SUMMARY_MAX), about: all }
+export function splitDescription(description: string, language: 'en' | 'ar' = 'en'): { summary: string; rest: string } {
+  const { blocks } = parseDescription(description, language)
+  const paragraph = blocks.find((block) => block.kind === 'paragraph')
+  if (!paragraph) return { summary: shorten(plainDescription(description).replace(/\s+/g, ' ').trim(), SUMMARY_MAX), rest: description.trim() }
+  const pieces = paragraph.lines[0]!.runs.flatMap((run) => run.pieces)
+  const first = pieces.map((piece) => piece.text).join('')
+  if (paragraph !== blocks[0] || first.length > SUMMARY_MAX || pieces.some((piece) => piece.href))
+    return { summary: shorten(first, SUMMARY_MAX), rest: description.trim() }
+  return { summary: first, rest: description.trim().replace(/^.*(?:\r\n?|\n|$)/, '').trim() }
 }
 
 /** The event-sheet drawings, in a fixed order. An event keeps the same one on every page. */
@@ -116,9 +114,16 @@ export function organiserFor(committeeName: string): { organizer?: string; organ
   return known ? { organizer: known.id } : { organizerName: both(committeeName) }
 }
 
+/** An event's registration state, and how people register; an older Core says only whether it is open here. */
+function registrationOf(event: CoreEvent): Pick<EventView, 'registration' | 'registerBy'> {
+  if (!event.registration) return { registration: event.availability }
+  const { state, ...registerBy } = event.registration
+  return { registration: state, registerBy }
+}
+
 /** /events and /events/[slug]. */
 export function toEventView(event: CoreEvent): EventView {
-  const { summary, about } = describe(event)
+  const { summary, description } = describe(event)
   const title = titleOf(event)
   return {
     slug: event.id,
@@ -128,10 +133,11 @@ export function toEventView(event: CoreEvent): EventView {
     ...(event.endsAt ? { end: event.endsAt } : {}),
     location: event.location ? both(event.location) : null,
     summary,
-    about,
+    about: [],
+    description,
     disciplines: [],
     ...organiserFor(event.committeeName),
-    registration: event.availability,
+    ...registrationOf(event),
     schedule: [],
     drawing: drawingFor(event.id),
     phoneRequired: event.phoneRequired ?? false,
@@ -173,7 +179,7 @@ export function toHomeEvent(event: CoreEvent): HomeEvent {
     ...(event.endsAt ? { end: event.endsAt } : {}),
     location: event.location ? both(event.location) : null,
     description: describe(event).summary,
-    registration: event.availability,
+    registration: registrationOf(event).registration,
     drawing: drawingFor(event.id),
     ...(event.coverImageUrl
       ? {

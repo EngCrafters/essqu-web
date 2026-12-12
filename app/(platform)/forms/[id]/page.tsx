@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { StateMessage } from '@/components/discovery/Discovery'
-import { FormText } from '@/components/pages/forms/FormFields'
+import { FormProse, FormText } from '@/components/pages/forms/FormFields'
 import { RegistrationForm } from '@/components/pages/forms/RegistrationForm'
 import styles from '@/components/pages/forms/Forms.module.css'
 import { Breadcrumbs } from '@/components/platform/Breadcrumbs'
@@ -64,6 +64,8 @@ export default async function FormPage({ params }: { params: Promise<{ id: strin
   const context = form.context
   const title = formTitle(form)
   const contextTitle = context.kind === 'standalone' ? '' : localized(context.title, locale)
+  // Core ADR 0053: an event that registers elsewhere keeps this form, unused; its dates and rules say nothing now.
+  const inUse = form.state.reason !== 'method'
   const trail =
     context.kind === 'event'
       ? [
@@ -84,7 +86,7 @@ export default async function FormPage({ params }: { params: Promise<{ id: strin
           <Breadcrumbs trail={trail} current={copy.eyebrow} />
           <span className="chip">{context.kind === 'event' ? copy.forEvent : context.kind === 'project' ? copy.forProject : copy.eyebrow}</span>
           <FormText text={title} lang={locale} as="h1" className={styles.title} />
-          <FormText text={form.description} lang={locale} as="p" className={styles.lead} />
+          <FormProse text={form.description} lang={locale} className={styles.lead} />
           <dl className={styles.facts}>
             {context.kind !== 'event' && form.activity?.startsAt && (
               <div>
@@ -104,20 +106,20 @@ export default async function FormPage({ params }: { params: Promise<{ id: strin
                 <dd dir="auto">{form.activity.location}</dd>
               </div>
             )}
-            {form.state.opensAt && (
+            {inUse && form.state.opensAt && (
               <div>
                 <dt>{copy.opens}</dt>
                 <dd>{formatMoment(form.state.opensAt, intl)}</dd>
               </div>
             )}
-            {form.state.closesAt && (
+            {inUse && form.state.closesAt && (
               <div>
                 <dt>{copy.closes}</dt>
                 <dd>{formatMoment(form.state.closesAt, intl)}</dd>
               </div>
             )}
           </dl>
-          {(form.acceptance === 'manual' || form.participation !== 'individual') && (
+          {inUse && (form.acceptance === 'manual' || form.participation !== 'individual') && (
             <p className={styles.note}>
               {form.acceptance === 'manual' ? copy.manualReview : ''}{' '}
               {form.participation !== 'individual' && form.teamMin && form.teamMax ? copy.teamForm(form.teamMin, form.teamMax) : ''}

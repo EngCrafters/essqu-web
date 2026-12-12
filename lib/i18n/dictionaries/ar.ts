@@ -97,12 +97,22 @@ export const ar: Dictionary = {
     registration: {
       open: 'التسجيل مفتوح',
       waitlist: 'قائمة الانتظار فقط',
+      full: 'مكتمل',
+      not_open: 'لم يبدأ التسجيل بعد',
       closed: 'التسجيل مغلق',
+      none: 'لا يلزم التسجيل',
       preview: 'يُفتح التسجيل مع المرحلة الأولى',
     },
     previewRegistration: 'معاينة التسجيل',
     previewFor: (label: string, title: string) => `${label}: ${title}`,
-    actions: { open: 'سجّل', waitlist: 'انضم إلى قائمة الانتظار', closed: 'عرض الفعالية' },
+    actions: {
+      open: 'سجّل',
+      waitlist: 'انضم إلى قائمة الانتظار',
+      full: 'عرض الفعالية',
+      not_open: 'عرض الفعالية',
+      closed: 'عرض الفعالية',
+      none: 'عرض الفعالية',
+    },
     unavailable: 'تعذّر عرض الفعاليات الآن. يُرجى المحاولة بعد قليل.',
   },
 

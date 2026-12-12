@@ -29,8 +29,14 @@ import type { Localized } from '@/lib/i18n'
 
 export type PlatformEventType = 'workshop' | 'talk' | 'site-visit' | 'competition' | 'seminar' | 'exhibition'
 
-/** The event's own state. "Registered" and "Completed" are derived (visitor state, date). */
-export type EventRegistration = 'open' | 'waitlist' | 'full' | 'closed'
+/**
+ * The event's own state. "Registered" and "Completed" are derived (visitor state, date). Core events
+ * may also open later (`not_open`) or need no registration (`none`, Core ADR 0053).
+ */
+export type EventRegistration = 'open' | 'waitlist' | 'full' | 'not_open' | 'closed' | 'none'
+
+/** A text the organizers wrote, and the language it is in (components/ui/WrittenText.tsx). */
+export type Written = { text: string; language: 'en' | 'ar' }
 
 export interface ScheduleItem {
   /** 'HH:MM', Oman time. */
@@ -56,8 +62,13 @@ export interface EventView {
   end?: string
   location: Localized | null
   summary: Localized
-  /** Longer description, as paragraphs. */
+  /** Longer description, as paragraphs (sample events). */
   about: Localized[]
+  /**
+   * Core events: the rest of the description for each page language, as it was written: that
+   * language's own text, otherwise the other one's. Null when nothing follows the summary.
+   */
+  description?: Record<'en' | 'ar', Written | null>
   disciplines: DisciplineId[]
   activity?: ActivityId
   /** A committee id from content/structure.ts. */
@@ -68,6 +79,17 @@ export interface EventView {
   registered?: number
   waitlist?: number
   registration: EventRegistration
+  /**
+   * Core events (ADR 0053): where people register and between which dates. `internal` is this site;
+   * the link or address is there only while registration is open.
+   */
+  registerBy?: {
+    method: 'internal' | 'external' | 'email' | 'none'
+    opensAt: string | null
+    closesAt: string | null
+    url: string | null
+    email: string | null
+  }
   phoneRequired?: boolean
   /** Core events (ADR 0046): the event's registration form; `custom` when it asks more than name and email. */
   registrationForm?: { id: string; custom: boolean }

@@ -304,6 +304,12 @@ main:focus {
   transition: transform var(--dur-hover) var(--ease-out);
 }
 
+.btn__icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .btn:hover .btn__arrow {
     transform: translateX(3px);

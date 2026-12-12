@@ -51,11 +51,11 @@ describe('bilingual events: pages', () => {
     const view = toEventView(event(BILINGUAL))
     assert.deepEqual(view.title, { en: 'Robotics Night', ar: 'ليلة الروبوتات' })
     assert.deepEqual(view.summary, { en: 'Build a robot.', ar: 'ابنِ روبوتًا.' })
-    // English has two more paragraphs, Arabic one: the missing Arabic one is empty (not shown).
-    assert.deepEqual(view.about, [
-      { en: 'Teams of three.', ar: 'فرق من ثلاثة.' },
-      { en: 'Bring a laptop.', ar: '' },
-    ])
+    // Each language keeps its own lines; they are not paired up.
+    assert.deepEqual(view.description, {
+      en: { text: 'Teams of three.\nBring a laptop.', language: 'en' },
+      ar: { text: 'فرق من ثلاثة.', language: 'ar' },
+    })
     assert.deepEqual(view.image, undefined)
   })
 
@@ -65,6 +65,17 @@ describe('bilingual events: pages', () => {
     )
     assert.deepEqual(view.title, { en: 'ورشة', ar: 'ورشة' })
     assert.deepEqual(view.summary, { en: 'نص.', ar: 'نص.' })
+  })
+
+  it('says which language the text shown is written in, whichever field it was saved in', () => {
+    const arabicOnly = toEventView(event({ ...BILINGUAL, descriptionEn: null }))
+    assert.deepEqual(arabicOnly.description?.en, { text: 'فرق من ثلاثة.', language: 'ar' })
+    const englishOnly = toEventView(event({ ...BILINGUAL, descriptionAr: '  ' }))
+    assert.deepEqual(englishOnly.description?.ar, { text: 'Teams of three.\nBring a laptop.', language: 'en' })
+    // Arabic text saved in the English field, as several events have it.
+    const misplaced = toEventView(event({ description: 'نص.\nتفاصيل.', descriptionEn: 'نص.\nتفاصيل.', descriptionAr: null }))
+    assert.deepEqual(misplaced.description?.en, { text: 'تفاصيل.', language: 'ar' })
+    assert.deepEqual(misplaced.description?.ar, { text: 'تفاصيل.', language: 'ar' })
   })
 
   it('falls back to English on the Arabic site for an English-only event', () => {

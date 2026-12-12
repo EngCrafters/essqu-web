@@ -1,0 +1,64 @@
+.copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: 1.4;
+  transition:
+    border-color var(--dur-hover) var(--ease-out),
+    background-color var(--dur-hover) var(--ease-out);
+}
+
+.button:hover {
+  border-color: var(--brand-primary);
+  background: var(--brand-soft);
+}
+
+.button svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--brand-primary);
+}
+
+.button[data-copied] svg {
+  color: #1f5f24;
+  stroke-width: 2;
+}
+
+.status {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+/* Always on the page, so what appears in it is announced, but without room of its own. */
+.status:empty {
+  position: absolute;
+}
+
+.manual {
+  flex-basis: 100%;
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-small);
+  resize: vertical;
+}

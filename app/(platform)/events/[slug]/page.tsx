@@ -7,23 +7,25 @@ import type { CSSProperties } from 'react'
 import { StateMessage } from '@/components/discovery/Discovery'
 import { ScrollReveals } from '@/components/motion/ScrollReveals'
 import { RegistrationPanel } from '@/components/pages/events/RegistrationPanel'
-import { EventDescription } from '@/components/pages/events/EventDescription'
 import { getMemberAuthConfig } from '@/lib/member-auth/config.server'
-import { FormText } from '@/components/pages/forms/FormFields'
+import { FormProse } from '@/components/pages/forms/FormFields'
 import { RegistrationForm } from '@/components/pages/forms/RegistrationForm'
 import formStyles from '@/components/pages/forms/Forms.module.css'
+import { formHeading } from '@/lib/core-api/forms'
 import { getCoreForm } from '@/lib/core-api/forms.server'
 import { registrationForms } from '@/lib/i18n/dictionaries/pages/registration-forms'
 import styles from '@/components/pages/events/Events.module.css'
 import { Breadcrumbs } from '@/components/platform/Breadcrumbs'
 import { SampleNotice } from '@/components/platform/Platform'
+import { RegistrationOutcomeProvider } from '@/components/platform/RegistrationOutcome'
 import { DisciplineLink } from '@/components/ui/DisciplineLink'
 import { ItemMedia } from '@/components/ui/Plate'
+import { WrittenLine, WrittenText } from '@/components/ui/WrittenText'
 import { ACTIVITIES } from '@/content/activities'
 import { DISCIPLINE_BY_ID } from '@/content/disciplines'
 import { DISCIPLINE_COLOR } from '@/content/platform/taxonomy'
-import { COMMITTEES } from '@/content/structure'
 import { getCurrentMember, getEventPage } from '@/lib/data'
+import { textLanguage } from '@/lib/event-description'
 import { eventDateParts, eventTimesIsolated } from '@/lib/format'
 import { getI18n } from '@/lib/i18n/server'
 import { routes } from '@/lib/routes'
@@ -70,18 +72,23 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   }
 
   const { event, related, registration, now } = page
-  // Core ADR 0046: an event whose form asks more than name, email and phone shows the form here.
-  const custom = event.registrationForm?.custom ? await getCoreForm(event.registrationForm.id) : null
+  // Core ADR 0046: an event whose form asks more than name, email and phone shows the form here,
+  // unless it registers elsewhere or not at all (Core ADR 0053).
+  const onSite = !event.registerBy || event.registerBy.method === 'internal'
+  const custom = onSite && event.registrationForm?.custom ? await getCoreForm(event.registrationForm.id) : null
   const form = custom?.status === 'ok' ? custom.form : null
   const formCopy = registrationForms[locale]
   // The sample member's registrations exist only for sample events, which public pages no longer
   // receive; nobody is signed in to Core.
   const held = event.sample ? (await getCurrentMember()).attendance.filter((a) => a.status === 'registered').map((a) => a.event.slug) : []
   const d = eventDateParts(event.start, intl)
-  // The description's paragraphs in this page's language; one language may have fewer (Core ADR 0050).
-  const about = event.about.map((p) => l(p)).filter((p) => p.trim())
-  const committee = COMMITTEES.find((x) => x.id === event.organizer)
+  // The description in this page's language, otherwise in the other one (Core ADR 0050), as written.
+  const about = event.description ? event.description[locale] : { text: event.about.map((p) => l(p)).join('\n\n'), language: locale }
+  const summary = l(event.summary)
+  const writtenIn = summary ? textLanguage(summary, locale) : locale
   const activity = ACTIVITIES.find((a) => a.id === event.activity)
+  const hasDetails = event.disciplines.length > 0 || Boolean(activity)
+  const hasMain = Boolean(about?.text) || event.schedule.length > 0 || hasDetails || event.sample
 
   return (
     <>
@@ -91,12 +98,14 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           <div className={styles.detailGrid}>
             <div>
               {event.type && <span className="chip">{t.platform.eventTypes[event.type]}</span>}
-              <h1 className={`${styles.detailTitle} intro-item`} dir="auto">
-                {l(event.title)}
+              <h1 className={`${styles.detailTitle} intro-item`}>
+                <WrittenLine text={l(event.title)} language={locale} />
               </h1>
-              <p className={`${styles.detailSummary} intro-item`} style={{ '--i': 1 } as CSSProperties} dir="auto">
-                {l(event.summary)}
-              </p>
+              {summary && (
+                <div className={`${styles.detailSummary} intro-item`} style={{ '--i': 1 } as CSSProperties}>
+                  <WrittenText text={summary} language={locale} />
+                </div>
+              )}
               <dl className={`${styles.facts} intro-item`} style={{ '--i': 2 } as CSSProperties}>
                 <div>
                   <dt>{c.date}</dt>
@@ -113,7 +122,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                 {event.location && (
                   <div>
                     <dt>{c.location}</dt>
-                    <dd>{l(event.location)}</dd>
+                    <dd>
+                      <WrittenLine text={l(event.location)} language={locale} />
+                    </dd>
                   </div>
                 )}
               </dl>
@@ -130,110 +141,110 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         </div>
       </header>
 
-      <div className={`container ${styles.detailBody}`}>
-        <div className={styles.main}>
-          {about.length > 0 && (
-            <section aria-labelledby="about-event">
-              <h2 id="about-event" className={styles.blockTitle}>
-                {c.about}
-              </h2>
-              <div className={styles.prose} data-reveal="stagger">
-                {about.map((p, i) => (
-                  <p key={i} dir="auto">
-                    <EventDescription text={p} />
-                  </p>
-                ))}
-              </div>
-            </section>
-          )}
+      <RegistrationOutcomeProvider>
+        <div className={`container ${styles.detailBody}`} data-alone={hasMain ? undefined : ''}>
+          {/* First in the page, so a phone shows how to register before a long description. */}
+          <aside id="register" className={styles.aside} aria-label={c.registration}>
+            <RegistrationPanel event={event} held={held} now={now} registration={registration} authSettings={getMemberAuthConfig()} formOnPage={Boolean(form)} />
+          </aside>
 
-          {event.schedule.length > 0 && (
-            <section aria-labelledby="programme">
-              <h2 id="programme" className={styles.blockTitle}>
-                {c.programme}
-              </h2>
-              <ol className={styles.programme} data-reveal="stagger">
-                {event.schedule.map((s) => (
-                  <li key={s.time} className={styles.slot}>
-                    <span className={styles.slotTime}>{s.time}</span>
-                    <span className={styles.slotTitle}>{l(s.title)}</span>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
-
-          <section aria-labelledby="event-details">
-            <h2 id="event-details" className={styles.blockTitle}>
-              {c.details}
-            </h2>
-            <dl className={styles.meta}>
-              {committee ? (
-                <div>
-                  <dt>{c.organiser}</dt>
-                  <dd>
-                    <Link href={routes.leadership}>{l(committee.name)}</Link>
-                  </dd>
-                </div>
-              ) : (
-                event.organizerName && (
-                  <div>
-                    <dt>{c.organiser}</dt>
-                    <dd>{l(event.organizerName)}</dd>
+          {hasMain && (
+            <div className={styles.main}>
+              {about?.text && (
+                <section aria-labelledby="about-event">
+                  <h2 id="about-event" className={styles.blockTitle}>
+                    {c.about}
+                  </h2>
+                  {writtenIn !== locale && <p className={styles.languageNote}>{c.onlyIn[writtenIn]}</p>}
+                  <div className={styles.prose} data-reveal="stagger">
+                    <WrittenText text={about.text} language={about.language} />
                   </div>
-                )
+                </section>
               )}
-              {event.disciplines.length > 0 && (
-                <div>
-                  <dt>{c.disciplines}</dt>
-                  <dd>
-                    {event.disciplines.map((k) => (
-                      <DisciplineLink
-                        key={k}
-                        id={k}
-                        className="chip"
-                        style={{ '--key': DISCIPLINE_COLOR[k], borderColor: DISCIPLINE_COLOR[k] } as CSSProperties}
-                      >
-                        {l(DISCIPLINE_BY_ID[k].shortName)}
-                      </DisciplineLink>
+
+              {event.schedule.length > 0 && (
+                <section aria-labelledby="programme">
+                  <h2 id="programme" className={styles.blockTitle}>
+                    {c.programme}
+                  </h2>
+                  <ol className={styles.programme} data-reveal="stagger">
+                    {event.schedule.map((s) => (
+                      <li key={s.time} className={styles.slot}>
+                        <span className={styles.slotTime}>{s.time}</span>
+                        <span className={styles.slotTitle}>{l(s.title)}</span>
+                      </li>
                     ))}
-                  </dd>
-                </div>
+                  </ol>
+                </section>
               )}
-              {activity && (
-                <div>
-                  <dt>{c.activity}</dt>
-                  <dd>
-                    <Link href={routes.activity(activity.id)} className="chip chip--brand">
-                      {locale === 'ar' ? activity.nameAr : activity.nameEn}
-                    </Link>
-                  </dd>
-                </div>
+
+              {hasDetails && (
+                <section aria-labelledby="event-details">
+                  <h2 id="event-details" className={styles.blockTitle}>
+                    {c.details}
+                  </h2>
+                  <dl className={styles.meta}>
+                    {event.disciplines.length > 0 && (
+                      <div>
+                        <dt>{c.disciplines}</dt>
+                        <dd>
+                          {event.disciplines.map((k) => (
+                            <DisciplineLink
+                              key={k}
+                              id={k}
+                              className="chip"
+                              style={{ '--key': DISCIPLINE_COLOR[k], borderColor: DISCIPLINE_COLOR[k] } as CSSProperties}
+                            >
+                              {l(DISCIPLINE_BY_ID[k].shortName)}
+                            </DisciplineLink>
+                          ))}
+                        </dd>
+                      </div>
+                    )}
+                    {activity && (
+                      <div>
+                        <dt>{c.activity}</dt>
+                        <dd>
+                          <Link href={routes.activity(activity.id)} className="chip chip--brand">
+                            {locale === 'ar' ? activity.nameAr : activity.nameEn}
+                          </Link>
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                </section>
               )}
-            </dl>
-          </section>
-          {form && (
-            <section id="registration-form" aria-labelledby="registration-form-title" className={formStyles.eventForm}>
-              <h2 id="registration-form-title" className={styles.blockTitle}>
-                {formCopy.eyebrow}
-              </h2>
-              <FormText text={form.description} lang={locale} as="p" className={formStyles.lead} />
-              {(form.acceptance === 'manual' || (form.participation !== 'individual' && form.teamMin && form.teamMax)) && (
-                <p className={formStyles.note}>
-                  {form.acceptance === 'manual' ? formCopy.manualReview : ''}{' '}
-                  {form.participation !== 'individual' && form.teamMin && form.teamMax ? formCopy.teamForm(form.teamMin, form.teamMax) : ''}
-                </p>
-              )}
-              <RegistrationForm form={form} baseUrl={registration.kind === 'core' ? registration.baseUrl : null} authSettings={getMemberAuthConfig()} />
-            </section>
+              {event.sample && <SampleNotice />}
+            </div>
           )}
-          {event.sample && <SampleNotice />}
         </div>
 
-        <aside id="register" className={styles.aside} aria-label={c.registration}>
-          <RegistrationPanel event={event} held={held} now={now} registration={registration} authSettings={getMemberAuthConfig()} formOnPage={Boolean(form)} />
-        </aside>
-      </div>
+        {form && (
+          <div className={`container ${styles.formBand}`}>
+            <RegistrationForm
+              form={form}
+              baseUrl={registration.kind === 'core' ? registration.baseUrl : null}
+              authSettings={getMemberAuthConfig()}
+              section={{
+                id: 'registration-form',
+                title: formHeading(form, locale) || formCopy.eyebrow,
+                intro: (
+                  <>
+                    <FormProse text={form.description} lang={locale} className={formStyles.intro} />
+                    {(form.acceptance === 'manual' || form.participation !== 'individual') && (
+                      <ul className={formStyles.introFacts}>
+                        {form.participation !== 'individual' && form.teamMin && form.teamMax && <li>{formCopy.teamForm(form.teamMin, form.teamMax)}</li>}
+                        {form.acceptance === 'manual' && <li>{formCopy.manualReview}</li>}
+                      </ul>
+                    )}
+                  </>
+                ),
+                returnTo: routes.event(event.slug),
+              }}
+            />
+          </div>
+        )}
+      </RegistrationOutcomeProvider>
 
       {related.length > 0 && (
         <section className={styles.related} aria-labelledby="related-title">
@@ -244,8 +255,6 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             <ul className={styles.relatedList} data-reveal="stagger">
               {related.map((r) => {
                 const rd = eventDateParts(r.start, intl)
-                // Sample events are labelled by type; Core events (which have none) by their committee.
-                const organiser = COMMITTEES.find((x) => x.id === r.organizer)?.name ?? r.organizerName
                 return (
                   <li key={r.slug}>
                     <Link href={routes.event(r.slug)} className={styles.mini}>
@@ -259,8 +268,11 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                       <span className={styles.miniDate}>
                         {rd.day} {rd.month} {rd.year}
                       </span>
-                      <span className={styles.cardTitle}>{l(r.title)}</span>
-                      <span className={styles.cardMeta}>{r.type ? t.platform.eventTypes[r.type] : organiser ? l(organiser) : null}</span>
+                      <span className={styles.cardTitle}>
+                        <WrittenLine text={l(r.title)} language={locale} />
+                      </span>
+                      {/* Sample events are labelled by type; Core events (which have none) by their place. */}
+                      {(r.type || r.location) && <span className={styles.cardMeta}>{r.type ? t.platform.eventTypes[r.type] : l(r.location!)}</span>}
                     </Link>
                   </li>
                 )

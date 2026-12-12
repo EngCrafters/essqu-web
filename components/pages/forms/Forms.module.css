@@ -11,7 +11,9 @@
 .title {
   max-width: 28ch;
   margin-top: var(--space-4);
-  font-size: var(--text-h1);
+  font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
 }
 
 .lead {
@@ -19,7 +21,6 @@
   margin-top: var(--space-4);
   color: var(--text-secondary);
   font-size: var(--text-lead);
-  white-space: pre-line;
 }
 
 .facts {
@@ -47,13 +48,18 @@
 .body {
   display: grid;
   gap: var(--space-6);
-  max-width: 46rem;
   padding-block: var(--space-9) var(--section-space);
+}
+
+/* Starts where the title above it does. */
+.body > * {
+  max-width: 58rem;
 }
 
 .stack {
   display: grid;
   gap: var(--space-5);
+  container: registration / inline-size;
 }
 
 .panel {
@@ -85,14 +91,33 @@
   box-shadow: var(--shadow-card);
 }
 
+/* Anchors clear the floating navbar by the page's own scroll padding (styles/globals.css). */
+.pageHead {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
 .pageHead:focus-visible {
   outline: 2px solid var(--brand-primary);
   outline-offset: 4px;
   border-radius: 4px;
 }
 
-.pageHead {
-  scroll-margin-top: calc(var(--nav-offset) + var(--nav-height) + var(--space-5));
+.progress {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--surface-soft);
+}
+
+.progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--brand-primary);
 }
 
 .block,
@@ -111,7 +136,6 @@
 .team > legend {
   float: left;
   width: 100%;
-  margin-bottom: var(--space-2);
   padding: 0;
 }
 
@@ -143,17 +167,43 @@
 .note {
   color: var(--text-secondary);
   font-size: var(--text-small);
-  white-space: pre-line;
 }
 
 .description {
   font-size: var(--text-body, 1rem);
 }
 
+/* Help stays compact: its paragraphs and lists sit closer than a description's. */
+.help {
+  gap: var(--space-2);
+}
+
+.help a {
+  color: var(--brand-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.descriptionBlock {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.descriptionTitle {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.doneTitle {
+  font-size: 1.0625rem;
+}
+
 .confirmation {
-  margin-top: var(--space-2);
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  color: var(--text-primary);
   font-weight: 400;
-  white-space: pre-line;
 }
 
 .requiredMark {
@@ -233,6 +283,12 @@
   gap: var(--space-2);
 }
 
+/* Short choices side by side, so a long list doesn't fill the screen. */
+.choices[data-layout='grid'] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 0 var(--space-5);
+}
+
 .inline {
   display: flex;
   flex-wrap: wrap;
@@ -310,6 +366,30 @@
 .fileButton[data-disabled] {
   opacity: 0.6;
   pointer-events: none;
+}
+
+/* What the leader sends to teammates, before filling in what comes back. */
+.teamMessage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.teamMessage > .help {
+  flex: 1 1 16rem;
+}
+
+.teamName {
+  max-width: 26rem;
+}
+
+.team > :global(.btn) {
+  justify-self: start;
 }
 
 .teammates {
@@ -452,15 +532,72 @@
   background: rgb(179 38 30 / 0.06);
 }
 
-/* An event's form, on the event page. */
-.eventForm {
-  display: grid;
-  gap: var(--space-5);
-  scroll-margin-top: calc(var(--nav-offset) + var(--nav-height) + var(--space-5));
+/* Short questions share a row where the form is wide enough; everything else takes a whole one. */
+@container registration (min-width: 38rem) {
+  .form,
+  .block {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-5);
+    align-items: start;
+  }
+
+  .form > *,
+  .block > * {
+    grid-column: 1 / -1;
+  }
+
+  .form > .field[data-width='half'],
+  .block > .field[data-width='half'] {
+    grid-column: auto;
+  }
+
+  .form > .field[data-width='alone'],
+  .block > .field[data-width='alone'] {
+    grid-column: 1;
+  }
 }
 
-.eventForm .lead {
-  margin-top: 0;
+/* An event's form, on the event page: what it is about beside the form itself. */
+.eventForm {
+  display: grid;
+  gap: var(--space-6);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--border);
+}
+
+.eventFormIntro {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.eventFormBody {
+  min-width: 0;
+}
+
+.eventFormTitle {
+  font-size: clamp(1.625rem, 1.35rem + 1vw, 2.25rem);
+}
+
+.intro {
+  max-width: 62ch;
+  color: var(--text-secondary);
+}
+
+.introFacts {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+@media (min-width: 64rem) {
+  .eventForm {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    column-gap: var(--space-9);
+  }
 }
 
 /* A project's forms, on its page. */

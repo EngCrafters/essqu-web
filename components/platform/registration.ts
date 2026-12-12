@@ -11,7 +11,7 @@ import type { StatusTone } from './Platform'
  * `now` is the events pages' "today": the prototype's fixed date for sample events (the default,
  * so the profile reads exactly as before), the real time for events from Core.
  */
-export type EventStatus = 'open' | 'registered' | 'waitlisted' | 'waitlist' | 'full' | 'closed' | 'completed'
+export type EventStatus = 'open' | 'registered' | 'review' | 'waitlisted' | 'waitlist' | 'full' | 'not_open' | 'closed' | 'none' | 'completed'
 
 /** An event is past once it has ended, or, when only its start is published (Core), once it has started. */
 export function isPast(e: Pick<EventView, 'start' | 'end'>, now: string = DEMO_NOW) {
@@ -45,9 +45,12 @@ export function seatsTaken(e: EventView, session: Record<string, RegistrationSta
 export const STATUS_TONE: Record<EventStatus, StatusTone> = {
   open: 'open',
   registered: 'positive',
+  review: 'waiting',
   waitlisted: 'waiting',
   waitlist: 'waiting',
   full: 'negative',
+  not_open: 'neutral',
   closed: 'neutral',
+  none: 'neutral',
   completed: 'done',
 }

@@ -6,6 +6,7 @@ import type { I18n } from '@/lib/i18n'
 import { getI18n } from '@/lib/i18n/server'
 import { IconArrowRight, IconClock, IconPin } from '@/components/ui/icons'
 import { ItemMedia } from '@/components/ui/Plate'
+import { WrittenLine, WrittenText } from '@/components/ui/WrittenText'
 import { routes } from '@/lib/routes'
 import styles from './Events.module.css'
 
@@ -106,6 +107,9 @@ function Meta({ event, i18n, className }: Props & { className?: string }) {
   )
 }
 
+/** The states whose action leads to the registration itself; the others open the event's page. */
+const OPENS_REGISTRATION: readonly HomeEvent['registration'][] = ['open', 'waitlist', 'preview']
+
 /**
  * The event's own page holds its registration, so the action opens it there: the prototype for
  * sample listings, Core's registration for published events (labelled by its state).
@@ -114,7 +118,7 @@ function Register({ event, i18n, variant }: Props & { variant: 'primary' | 'seco
   const { t, l } = i18n
   const title = l(event.title)
   const label = event.registration === 'preview' ? t.events.previewRegistration : t.events.actions[event.registration]
-  const href = event.registration === 'closed' ? routes.event(event.id) : `${routes.event(event.id)}#register`
+  const href = OPENS_REGISTRATION.includes(event.registration) ? `${routes.event(event.id)}#register` : routes.event(event.id)
   return (
     <div className={styles.register}>
       <p className={styles.status}>
@@ -132,9 +136,9 @@ function Register({ event, i18n, variant }: Props & { variant: 'primary' | 'seco
 /** The title opens the event's page; the text keeps the section's own styling. */
 function EventTitle({ event, i18n, className, part }: Props & { className: string; part?: string }) {
   return (
-    <h3 id={`${event.id}-title`} className={className} data-part={part} dir="auto">
+    <h3 id={`${event.id}-title`} className={className} data-part={part}>
       <Link href={routes.event(event.id)} className={styles.titleLink}>
-        {i18n.l(event.title)}
+        <WrittenLine text={i18n.l(event.title)} language={i18n.locale} />
       </Link>
     </h3>
   )
@@ -175,9 +179,9 @@ function FeaturedEvent({ event, i18n }: Props) {
           {event.type ? <> · {t.events.types[event.type]}</> : event.organiser && ` · ${isolate(l(event.organiser))}`}
         </p>
         <EventTitle event={event} i18n={i18n} className={styles.featuredTitle} part="text" />
-        <p className={styles.description} data-part="text" dir="auto">
-          {l(event.description)}
-        </p>
+        <div className={styles.description} data-part="text">
+          <WrittenText text={l(event.description)} language={i18n.locale} />
+        </div>
         <div data-part="text">
           <Meta event={event} i18n={i18n} />
         </div>
@@ -206,9 +210,9 @@ function EventRow({ event, i18n }: Props) {
           </p>
         )}
         <EventTitle event={event} i18n={i18n} className={styles.rowTitle} />
-        <p className={styles.description} dir="auto">
-          {l(event.description)}
-        </p>
+        <div className={styles.description}>
+          <WrittenText text={l(event.description)} language={i18n.locale} />
+        </div>
       </div>
       <Meta event={event} i18n={i18n} className={styles.rowMeta} />
       <div className={styles.rowAction}>

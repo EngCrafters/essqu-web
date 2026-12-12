@@ -1,6 +1,8 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { CopyButton } from '@/components/ui/CopyButton'
+import { WrittenLine, WrittenText } from '@/components/ui/WrittenText'
 import { acceptFor } from '@/lib/core-api/forms'
 import { localized, shownLanguage, TEXT_DEFAULT, type Item, type Language, type Text } from '@/lib/forms/rules'
 import type { RegistrationFormsCopy } from '@/lib/i18n/dictionaries/pages/registration-forms'
@@ -10,19 +12,67 @@ import styles from './Forms.module.css'
 export type RawValue = string | string[] | boolean
 export type FileState = { status: 'uploading' | 'ready' | 'error'; name: string; uploadId?: string; error?: string }
 
-/** Text the organizers wrote, in the visitor's language or (marked as such) the other one. */
-export function FormText({ text, lang, as: Tag = 'span', className }: { text: Text | undefined; lang: Language; as?: 'span' | 'p' | 'h1' | 'h2' | 'h3'; className?: string }) {
+/** A label or title the organizers wrote, in the visitor's language or (marked as such) the other one. */
+export function FormText({ text, lang, as: Tag = 'span', className }: { text: Text | undefined; lang: Language; as?: 'span' | 'h1' | 'h2' | 'h3'; className?: string }) {
+  const value = localized(text, lang)
+  return value ? (
+    <Tag className={className}>
+      <WrittenLine text={value} language={lang} links={Tag === 'span'} />
+    </Tag>
+  ) : null
+}
+
+/** The longest line that is still a remark, which follows the page it is on whatever its language. */
+const REMARK_MAX = 120
+
+/** A longer text of theirs: an introduction, help or a confirmation, with its paragraphs and lists. */
+export function FormProse({ text, lang, className }: { text: Text | undefined; lang: Language; className?: string }) {
   const value = localized(text, lang)
   if (!value) return null
-  const shown = shownLanguage(text, lang)
-  return (
-    <Tag className={className} lang={shown === lang ? undefined : shown} dir={shown === lang ? undefined : 'auto'}>
-      {value}
-    </Tag>
+  return value.length <= REMARK_MAX && !value.includes('\n') ? (
+    <p className={className}>
+      <WrittenLine text={value} language={lang} links />
+    </p>
+  ) : (
+    <WrittenText text={value} language={shownLanguage(text, lang)} heading="p" className={className} />
   )
 }
 
-function Marker({ required, copy }: { required: boolean; copy: RegistrationFormsCopy }) {
+const SHORT: readonly Item['type'][] = ['short_text', 'email', 'phone', 'number', 'date', 'dropdown']
+/** A label or help this long needs the whole row. */
+const LABEL_SHORT = 42
+const HELP_SHORT = 48
+
+export type Width = 'half' | 'alone'
+
+/**
+ * How wide each question is where the form has room: two short ones in a row share it, when both
+ * have help or neither does (so their inputs line up); a short one by itself keeps to half.
+ */
+export function widths(items: readonly Item[], lang: Language): Record<string, Width | undefined> {
+  const help = (item: Item) => localized(item.help, lang)
+  const short = (item: Item | undefined): item is Item =>
+    Boolean(item && SHORT.includes(item.type) && help(item).length <= HELP_SHORT && localized(item.label, lang).length <= LABEL_SHORT)
+  const out: Record<string, Width | undefined> = {}
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i]!
+    const next = items[i + 1]
+    if (!short(item)) continue
+    if (short(next) && Boolean(help(next)) === Boolean(help(item))) {
+      out[item.id] = out[next.id] = 'half'
+      i++
+    } else out[item.id] = 'alone'
+  }
+  return out
+}
+
+/** Short choices sit side by side instead of making a long list. */
+const choiceLayout = (item: Item, lang: Language) => {
+  const labels = (item.options ?? []).map((o) => localized(o.label, lang).length)
+  return labels.length > 3 && Math.max(...labels) <= 32 ? 'grid' : undefined
+}
+
+export function Marker({ required, copy }: { required: boolean; copy: RegistrationFormsCopy }) {
   return required ? (
     <span className={styles.requiredMark}>
       <span aria-hidden="true"> *</span>
@@ -54,6 +104,8 @@ export function FormItem({
   onChange,
   onFile,
   register,
+  heading = 'h2',
+  width,
 }: {
   item: Item
   baseId: string
@@ -67,16 +119,26 @@ export function FormItem({
   onFile: (file: File | null) => void
   /** The element that takes the focus when this question has a problem. */
   register: (el: HTMLElement | null) => void
+  /** What a section's title is on this page: the form stands under an h1, or under an event's h2. */
+  heading?: 'h2' | 'h3'
+  /** From `widths`; the whole row when not given. */
+  width?: Width
 }) {
   const id = `${baseId}-${item.id}`
   if (item.type === 'section')
     return (
       <div className={styles.section}>
-        <FormText text={item.label} lang={lang} as="h2" className={styles.sectionTitle} />
-        <FormText text={item.help} lang={lang} as="p" className={styles.help} />
+        <FormText text={item.label} lang={lang} as={heading} className={styles.sectionTitle} />
+        <FormProse text={item.help} lang={lang} className={styles.help} />
       </div>
     )
-  if (item.type === 'description') return <FormText text={item.help} lang={lang} as="p" className={styles.description} />
+  if (item.type === 'description')
+    return (
+      <div className={styles.descriptionBlock}>
+        <FormText text={item.label} lang={lang} as={heading} className={styles.descriptionTitle} />
+        <FormProse text={item.help} lang={lang} className={styles.description} />
+      </div>
+    )
   if (item.type === 'page_break') return null
 
   const required = item.required === true
@@ -84,14 +146,17 @@ export function FormItem({
   const errorId = `${id}-error`
   const hasHelp = Boolean(localized(item.help, lang))
   const described = [hasHelp ? helpId : null, error ? errorId : null].filter(Boolean).join(' ') || undefined
-  const help = hasHelp ? <FormText text={item.help} lang={lang} as="p" className={styles.help} /> : null
-  const helpBlock = help ? <div id={helpId}>{help}</div> : null
+  const helpBlock = hasHelp ? (
+    <div id={helpId}>
+      <FormProse text={item.help} lang={lang} className={styles.help} />
+    </div>
+  ) : null
   const label = <FormText text={item.label} lang={lang} />
   const text = typeof value === 'string' ? value : ''
   const common = { disabled, 'aria-invalid': Boolean(error), 'aria-describedby': described, 'aria-required': required || undefined }
 
   const single = (children: ReactNode) => (
-    <div className={styles.field} data-invalid={error ? '' : undefined}>
+    <div className={styles.field} data-width={width} data-invalid={error ? '' : undefined}>
       <label htmlFor={id}>
         {label}
         <Marker required={required} copy={copy} />
@@ -189,7 +254,7 @@ export function FormItem({
       )
     case 'single_choice':
       return group(
-        <div className={styles.choices}>
+        <div className={styles.choices} data-layout={choiceLayout(item, lang)}>
           {item.options?.map((o, i) => (
             <label key={o.id} className={styles.choice}>
               <input
@@ -211,7 +276,7 @@ export function FormItem({
       const min = item.validation?.minSelected ?? 0
       const max = item.validation?.maxSelected
       return group(
-        <div className={styles.choices}>
+        <div className={styles.choices} data-layout={choiceLayout(item, lang)}>
           {item.options?.map((o, i) => (
             <label key={o.id} className={styles.choice}>
               <input
@@ -332,6 +397,7 @@ export function TeamFields({
   membersOnly,
   disabled,
   errors,
+  message,
   onChange,
   register,
 }: {
@@ -343,6 +409,8 @@ export function TeamFields({
   membersOnly: boolean
   disabled: boolean
   errors: Record<string, string>
+  /** What the leader can send to teammates to collect their details (lib/forms/teammates.ts). */
+  message: string
   onChange: (team: TeamDraft) => void
   register: (key: string, el: HTMLElement | null) => void
 }) {
@@ -355,7 +423,11 @@ export function TeamFields({
       <p id={`${baseId}-team-note`} className={styles.help}>
         {copy.teamSize(min, max)} {membersOnly ? copy.teamMembersOnly : ''}
       </p>
-      <div className={styles.field} data-invalid={errors['team.name'] ? '' : undefined}>
+      <div className={styles.teamMessage}>
+        <p className={styles.help}>{copy.copyTeammatesHint}</p>
+        <CopyButton text={message} label={copy.copyTeammates} copied={copy.teammatesCopied} failed={copy.copyFailed} />
+      </div>
+      <div className={`${styles.field} ${styles.teamName}`} data-invalid={errors['team.name'] ? '' : undefined}>
         <label htmlFor={`${baseId}-team-name`}>
           {copy.teamName}
           <Marker required copy={copy} />
@@ -382,7 +454,10 @@ export function TeamFields({
               <p className={styles.teammateTitle}>{copy.teammate(i + 1)}</p>
               <div className={styles.teammateFields}>
                 <div className={styles.field}>
-                  <label htmlFor={`${baseId}-${key}-name`}>{copy.teammateName}</label>
+                  <label htmlFor={`${baseId}-${key}-name`}>
+                    {copy.teammateName}
+                    <Marker required copy={copy} />
+                  </label>
                   <input
                     ref={(el) => register(key, el)}
                     id={`${baseId}-${key}-name`}
@@ -397,7 +472,10 @@ export function TeamFields({
                   />
                 </div>
                 <div className={styles.field}>
-                  <label htmlFor={`${baseId}-${key}-email`}>{copy.teammateEmail}</label>
+                  <label htmlFor={`${baseId}-${key}-email`}>
+                    {copy.teammateEmail}
+                    <Marker required copy={copy} />
+                  </label>
                   <input
                     id={`${baseId}-${key}-email`}
                     type="email"
