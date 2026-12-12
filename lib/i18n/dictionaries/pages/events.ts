@@ -141,6 +141,26 @@ export const eventsEn = {
   passCode: 'Pass',
   passHint: 'Organisers scan this at the door; your attendance then appears in your profile.',
 
+  // How an event takes registrations (Core ADR 0053), and between which dates.
+  registerBy: {
+    now: 'Register now',
+    newTab: 'opens in a new tab',
+    site: (site: string) => `Registration is on ${site}, which opens in a new tab.`,
+    email: 'Register by email',
+    emailNote: 'Send an email to this address to register.',
+    subject: (title: string) => `Registration for ${title}`,
+    copyEmail: 'Copy email address',
+    emailCopied: 'Email address copied.',
+    copyFailed: 'Your browser didn’t allow copying. Copy the text below yourself.',
+    none: 'You can come to this event without registering.',
+    opens: (when: string) => `Registration opens on ${when}.`,
+    notOpen: 'Registration hasn’t opened yet.',
+    closes: (when: string) => `Registration closes on ${when}.`,
+    full: 'All places are taken.',
+  },
+  reviewNote: 'Your registration has been received. The organizers will review it.',
+  onlyIn: { en: 'This description is available in English only.', ar: 'This description is available in Arabic only.' },
+
   // Events published through the platform (Core): real registration, no pass or profile yet.
   completedNoteCore: 'This event has finished.',
   registeredNoteCore: 'Your place is confirmed under the name and email you entered.',
@@ -263,6 +283,25 @@ export const eventsAr: EventsCopy = {
   passEvent: 'الفعالية',
   passCode: 'البطاقة',
   passHint: 'يمسحها المنظمون عند الباب، ثم يظهر حضورك في ملفك.',
+
+  registerBy: {
+    now: 'سجّل الآن',
+    newTab: 'يُفتح في علامة تبويب جديدة',
+    site: (site: string) => `التسجيل على ${site}، ويُفتح في علامة تبويب جديدة.`,
+    email: 'التسجيل عبر البريد الإلكتروني',
+    emailNote: 'أرسل رسالة إلى هذا البريد الإلكتروني للتسجيل.',
+    subject: (title: string) => `التسجيل في ${title}`,
+    copyEmail: 'نسخ البريد الإلكتروني',
+    emailCopied: 'تم نسخ البريد الإلكتروني.',
+    copyFailed: 'لم يسمح المتصفح بالنسخ. انسخ النص أدناه بنفسك.',
+    none: 'يمكنك حضور هذه الفعالية مباشرةً دون تسجيل.',
+    opens: (when: string) => `يبدأ التسجيل في ${when}.`,
+    notOpen: 'لم يبدأ التسجيل بعد.',
+    closes: (when: string) => `ينتهي التسجيل في ${when}.`,
+    full: 'اكتملت جميع المقاعد.',
+  },
+  reviewNote: 'تم استلام تسجيلك، وسيراجعه المنظمون.',
+  onlyIn: { en: 'هذا الوصف متاح بالإنجليزية فقط.', ar: 'هذا الوصف متاح بالعربية فقط.' },
 
   completedNoteCore: 'انتهت هذه الفعالية.',
   registeredNoteCore: 'تم تأكيد مقعدك بالاسم والبريد الإلكتروني اللذين أدخلتهما.',

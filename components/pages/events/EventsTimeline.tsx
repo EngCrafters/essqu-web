@@ -12,6 +12,7 @@ import { useDemoSession } from '@/components/platform/DemoSession'
 import { StatusBadge } from '@/components/platform/Platform'
 import { STATUS_TONE, eventStatus, isPast, myRegistration, seatsTaken } from '@/components/platform/registration'
 import { ItemMedia } from '@/components/ui/Plate'
+import { WrittenLine } from '@/components/ui/WrittenText'
 import { DISCIPLINES, DISCIPLINE_BY_ID, type DisciplineId } from '@/content/disciplines'
 import type { EventView, PlatformEventType } from '@/content/platform/events'
 import { DISCIPLINE_COLOR } from '@/content/platform/taxonomy'
@@ -39,7 +40,7 @@ const PAST_VISIBLE = 2
  * publishes no type, disciplines or seat counts) are left out rather than shown empty.
  */
 export function EventsTimeline({ events, held, state, now = DEMO_NOW }: { events: EventView[]; held: string[]; state?: string; now?: string }) {
-  const { t, l, intl } = useI18n()
+  const { t, l, locale, intl } = useI18n()
   const c = t.platform.eventsPage
   const f = t.platform.filters
   const view = previewState(state)
@@ -184,12 +185,12 @@ export function EventsTimeline({ events, held, state, now = DEMO_NOW }: { events
               {e.type && <span className="chip">{t.platform.eventTypes[e.type]}</span>}
               <StatusBadge tone={STATUS_TONE[status]}>{t.platform.status[status]}</StatusBadge>
             </span>
-            <span className={styles.cardTitle} dir="auto">
-              {l(e.title)}
+            <span className={styles.cardTitle}>
+              <WrittenLine text={l(e.title)} language={locale} />
             </span>
             <span className={styles.cardMeta}>
               {eventTimesIsolated(e.start, e.end, intl)}
-              {e.location && <> · {l(e.location)}</>}
+              {e.location && <> · <bdi>{l(e.location)}</bdi></>}
             </span>
             <span className={styles.cardFoot}>
               <span className={styles.cardKeys}>

@@ -1,5 +1,5 @@
 import { memberAuthClient, type MemberAuthSettings } from '@/lib/member-auth/client'
-import { isDate, MAX_FILE_BYTES, structureValid, type Answers, type FileKind, type Localized, type Participation, type Structure, type Text } from '@/lib/forms/rules'
+import { isDate, localized, MAX_FILE_BYTES, structureValid, type Answers, type FileKind, type Localized, type Participation, type Structure, type Text } from '@/lib/forms/rules'
 
 /*
  * Registration forms (Core ADR 0046), as the website uses them.
@@ -30,7 +30,10 @@ export type FormContext =
   | { kind: 'project'; projectId: string | null; title: Text }
   | { kind: 'standalone' }
 
-/** Why a form isn't taking registrations: closed, event_unavailable, not_open, ended (or a status). */
+/**
+ * Why a form isn't taking registrations: closed, event_unavailable, not_open, ended (or a status),
+ * or `method`, when its event registers elsewhere or not at all (Core ADR 0053).
+ */
 export type FormState = {
   open: boolean
   reason: string | null
@@ -66,6 +69,8 @@ export type PublicForm = {
   activity: FormActivity | null
   /** Whether the form takes attendance. */
   attendance: boolean
+  /** The questions a team leader collects from teammates (Core ADR 0053); none from an older Core. */
+  teammateQuestions: string[]
 }
 
 export type ProjectFormLink = { id: string; title: Text; status: 'published' | 'closed'; open: boolean; closesAt: string | null }
@@ -184,6 +189,7 @@ export function parsePublicForm(input: unknown): PublicForm | null {
     structure: f.structure,
     activity: parseActivity(f.activity),
     attendance: f.attendance === true,
+    teammateQuestions: Array.isArray(f.teammateQuestions) ? f.teammateQuestions.filter((id) => typeof id === 'string') : [],
   }
 }
 
@@ -515,6 +521,13 @@ export function formatMoment(iso: string, intl: string) {
 export function formatDateOnly(value: string, intl: string) {
   if (!isDate(value)) return value
   return new Intl.DateTimeFormat(intl, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`))
+}
+
+/** A form's own title as the heading of its section on the event's page; empty when it has none or repeats the event's. */
+export function formHeading(form: Pick<PublicForm, 'title' | 'context'>, lang: 'en' | 'ar') {
+  const own = localized(form.title, lang)
+  const event = form.context.kind === 'event' ? localized(form.context.title, lang) : ''
+  return own.toLowerCase() === event.toLowerCase() ? '' : own
 }
 
 /** The title shown for a form: its own, or (for an event's form without one) the event's. */

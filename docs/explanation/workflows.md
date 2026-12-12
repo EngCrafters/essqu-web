@@ -46,8 +46,21 @@ sequenceDiagram
 
 ## Event registration
 
-The registration panel is [`components/pages/events/RegistrationPanel.tsx`](../../components/pages/events/RegistrationPanel.tsx).
-It picks one of two paths.
+Each event registers in one of four ways (Core ADR 0053), shown in the card beside the event's
+title and on its cards in lists:
+
+| Method     | The card shows                                                                                                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `internal` | The ESSQU registration below: the simple dialog, or **Open the registration form**, which scrolls to the form under the description, clear of the sticky navigation bar            |
+| `external` | **Register now** to the organizer's link, in a new tab (`rel="noopener noreferrer"`), naming where it leads (Google Forms, Microsoft Forms… otherwise the site's address)       |
+| `email`    | **Register by email**: a `mailto:` link with the subject "Registration for <title>" ("التسجيل في <title>"), and the address with a copy button for devices without an email app |
+| `none`     | That no registration is needed                                                                                                                                                       |
+
+The state comes from Core: open, waitlist, full, not open yet (with the opening date), closed, or
+none. A link or address is shown only while registration is open; a past event says it has ended
+([`RegistrationElsewhere.tsx`](../../components/pages/events/RegistrationElsewhere.tsx)). The
+registration panel is [`components/pages/events/RegistrationPanel.tsx`](../../components/pages/events/RegistrationPanel.tsx);
+for the ESSQU form it picks one of two paths.
 
 ### Guest (no member session)
 
@@ -97,10 +110,12 @@ never switches to guest mode silently when membership infrastructure is missing.
 ### An event with its own questions
 
 Core's event detail names the event's registration form (`registrationForm: { id, custom }`, Core
-ADR 0046). When `custom` is true the form asks more than name, email and phone: the event page
-shows the form in its own section, and the panel's button (**Open the registration form**) leads
-there. If Core refuses the plain registration with 409 `form-required` (a form changed since the
-page was read), the panel offers the same link.
+ADR 0046). When `custom` is true the form asks more than name, email and phone, or has its own
+title, introduction or confirmation: the event page shows the form in a full-width section below
+the description, with the form's own title (when it differs from the event's) and introduction
+beside it, and the panel's button (**Open the registration form**) leads there. After the form is
+sent, the card above shows the result too. If Core refuses the plain registration with 409
+`form-required` (a form changed since the page was read), the panel offers the same link.
 
 ## Registration forms (Core ADR 0046)
 
@@ -120,7 +135,13 @@ the project page) or a standalone one (`/forms/{id}`, the link organizers share)
    ([`lib/forms/rules.ts`](../../lib/forms/rules.ts)); hidden answers are never sent. **Next**
    checks the page, **Submit** everything, and the first problem takes the focus.
 3. **Teams.** On forms that take teams the visitor chooses individual or team (when both are
-   allowed), names the team and lists teammates (name and email) within the form's sizes.
+   allowed), names the team and lists teammates (name and email) within the form's sizes. A team
+   leader can **Copy required details** (نسخ البيانات المطلوبة): a plain-text message in the page's
+   language for WhatsApp or any app, with each teammate's name and email and the form's questions
+   about teammates (`teammateQuestions` from Core), grouped under their sections, choices listed,
+   optional and conditional questions marked. Labels only, never answers
+   ([`lib/forms/teammates.ts`](../../lib/forms/teammates.ts); Core tests the same example,
+   `tests/fixtures/teammate-message.json`). Not shown to someone registering alone.
 4. **Files** upload as soon as they are chosen (`POST /forms/{id}/uploads`, PDF, JPEG or PNG up
    to 4 MB, checked again by content in Core); the answer is the upload's id.
 5. **Sending.** One `POST`, never retried. Core answers `confirmed`, `waitlisted` or `pending`

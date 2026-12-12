@@ -22,6 +22,41 @@ export function IconArrowRight(props: IconProps) {
   )
 }
 
+/** Opens another site in a new tab: the arrow leaves its frame, mirrored on the Arabic site. */
+export function IconExternal(props: IconProps) {
+  return (
+    <svg {...base} data-icon="arrow" {...props}>
+      <path d="M14 4.5h5.5V10M19.5 4.5L11 13M10 5.5H6.5a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2V14" />
+    </svg>
+  )
+}
+
+export function IconMail(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="3.5" y="5.5" width="17" height="13" rx="2.2" />
+      <path d="M4 7.5l8 6 8-6" />
+    </svg>
+  )
+}
+
+export function IconCopy(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="8.5" y="8.5" width="11" height="11" rx="2" />
+      <path d="M15.5 8.5v-2a2 2 0 00-2-2h-7a2 2 0 00-2 2v7a2 2 0 002 2h2" />
+    </svg>
+  )
+}
+
+export function IconCheck(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  )
+}
+
 export function IconPlus(props: IconProps) {
   return (
     <svg {...base} {...props}>

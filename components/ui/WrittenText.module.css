@@ -1,0 +1,82 @@
+/* Text the organizers wrote (WrittenText.tsx). Everything follows the text's own direction:
+   logical properties only, so the same rules set English and Arabic. */
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+/* Arabic keeps its face and its taller line on both sites; Latin words and digits in it take the
+   site's own face, not the fallback of a system Arabic font. */
+.text:lang(ar),
+.text [lang='ar'] {
+  font-family: var(--font-plex-arabic), var(--font-manrope), 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+}
+
+.text:lang(ar),
+.text :is(p, ol, ul)[lang='ar'] {
+  line-height: 1.85;
+}
+
+.heading {
+  margin-top: var(--space-3);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 1.0625em;
+  font-weight: 700;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.heading:first-child {
+  margin-top: 0;
+}
+
+/* A heading belongs to what follows it. */
+.heading + * {
+  margin-top: calc(var(--space-2) * -1);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: 1.5em;
+  list-style: disc outside;
+}
+
+.numbers {
+  list-style-type: decimal;
+}
+
+.arabicNumbers {
+  list-style-type: arabic-indic;
+}
+
+.list > li {
+  padding-inline-start: 0.35em;
+}
+
+.list > li::marker {
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.list .list {
+  margin-top: var(--space-2);
+}
+
+.link {
+  color: var(--brand-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  overflow-wrap: anywhere;
+}
+
+.link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

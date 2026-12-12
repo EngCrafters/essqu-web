@@ -7,6 +7,7 @@ import { CheckInPass } from '@/components/platform/CheckInPass'
 import { useDemoSession } from '@/components/platform/DemoSession'
 import { Gauge, Modal, StatusBadge } from '@/components/platform/Platform'
 import { STATUS_TONE, eventStatus, myRegistration, seatsTaken, type EventStatus } from '@/components/platform/registration'
+import { useRegistrationOutcome } from '@/components/platform/RegistrationOutcome'
 import { IconArrowRight } from '@/components/ui/icons'
 import { isSampleEvent, type EventView, type PlatformEvent } from '@/content/platform/events'
 import {
@@ -21,6 +22,7 @@ import {
 import type { RegistrationTransport } from '@/lib/data'
 import { eventDateParts } from '@/lib/format'
 import { routes } from '@/lib/routes'
+import { RegistrationDates, RegistrationElsewhere } from './RegistrationElsewhere'
 import styles from './Events.module.css'
 import { memberAuthClient, type MemberAuthSettings } from '@/lib/member-auth/client'
 import { isMemberProfile, memberCall, fetchMemberEvent, normalizePhone, type MemberProfile } from '@/lib/core-api/member-events'
@@ -35,7 +37,7 @@ const wallClock = () => Date.now()
 /**
  * The registration panel. Sample events keep the prototype, which lives in this browser tab only;
  * events published through the Core platform register for real, straight from the browser to
- * Core (lib/core-api/registration.ts).
+ * Core (lib/core-api/registration.ts), or wherever the event takes registrations (Core ADR 0053).
  */
 export function RegistrationPanel({
   event,
@@ -54,6 +56,7 @@ export function RegistrationPanel({
   formOnPage?: boolean
 }) {
   if (registration.kind === 'sample' && isSampleEvent(event)) return <SampleRegistration event={event} held={held} />
+  if (event.registerBy && event.registerBy.method !== 'internal') return <RegistrationElsewhere event={event} now={now} />
   return (
     <CoreRegistration
       event={event}
@@ -306,10 +309,14 @@ function CoreRegistration({
     if (result) doneRef.current?.focus()
   }, [result])
 
-  const status: EventStatus =
-    result === 'confirmed' ? 'registered' : result === 'waitlisted' ? 'waitlisted' : eventStatus({ ...event, registration: availability }, undefined, now)
+  // What the form on this page reported, or this card's own dialog.
+  const { outcome: reported } = useRegistrationOutcome()
+  const registered = result ?? reported?.status
+  const status: EventStatus = registered
+    ? ({ confirmed: 'registered', waitlisted: 'waitlisted', pending: 'review' } as const)[registered]
+    : eventStatus({ ...event, registration: availability }, undefined, now)
   const waitlist = availability === 'waitlist'
-  const closed = availability === 'closed' || availability === 'full'
+  const closed = availability !== 'open' && !waitlist
   const problems = validateRegistration(values)
   const problemFor = (field: RegistrationField): FieldProblem | undefined =>
     (submitted || touched[field] ? problems[field] : undefined) ?? (rejected.includes(field) ? 'invalid' : undefined)
@@ -510,10 +517,17 @@ function CoreRegistration({
         {(status === 'open' || status === 'waitlist') && formLink && (
           <>
             <p className={styles.panelNote}>{formRequired ? formCopy.formRequired : formCopy.eventFormNote}</p>
-            <Link href={formLink} className="btn btn--primary">
-              {formCopy.openForm}
-              <IconArrowRight className="btn__arrow" />
-            </Link>
+            {formLink.startsWith('#') ? (
+              // On this page: the browser scrolls there itself, clear of the floating navbar (globals.css).
+              <a href={formLink} className="btn btn--primary">
+                {formCopy.openForm}
+              </a>
+            ) : (
+              <Link href={formLink} className="btn btn--primary">
+                {formCopy.openForm}
+                <IconArrowRight className="btn__arrow" />
+              </Link>
+            )}
           </>
         )}
         {(status === 'open' || status === 'waitlist') &&
@@ -571,17 +585,18 @@ function CoreRegistration({
           ) : (
             <p className={styles.panelNote}>{c.outcome.unavailable}</p>
           ))}
-        {(status === 'closed' || status === 'full') && (
-          <>
-            <button type="button" className="btn btn--secondary" aria-disabled="true" disabled>
-              {t.platform.status.closed}
-            </button>
-            <p className={styles.panelNote}>{c.closedNote}</p>
-          </>
-        )}
+        <RegistrationDates event={event} status={status} />
+        {status === 'closed' && <p className={styles.panelNote}>{c.closedNote}</p>}
+        {status === 'full' && <p className={styles.panelNote}>{c.fullNote}</p>}
         {status === 'completed' && <p className={styles.panelNote}>{c.completedNoteCore}</p>}
-        {status === 'registered' && <p className={styles.panelNote}>{c.registeredNoteCore}</p>}
+        {status === 'registered' && <p className={styles.panelNote}>{reported?.own ? formCopy.ownNote : c.registeredNoteCore}</p>}
+        {status === 'review' && <p className={styles.panelNote}>{c.reviewNote}</p>}
         {status === 'waitlisted' && <p className={styles.panelNote}>{c.waitlistedNote}</p>}
+        {reported?.own && (
+          <a href="#registration-form" className="btn btn--secondary">
+            {formCopy.ownTitle}
+          </a>
+        )}
       </div>
 
       <Modal

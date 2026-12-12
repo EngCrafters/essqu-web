@@ -4,6 +4,7 @@ import {
   acceptFor,
   checkFile,
   fetchOwnRegistration,
+  formHeading,
   formOutcomeFor,
   formTitle,
   parseOwnRegistration,
@@ -126,6 +127,24 @@ describe('reading forms', () => {
     assert.deepEqual(formTitle(event), { en: 'Workshop', ar: 'Workshop' })
     const hidden = parsePublicForm(publicForm({ context: { kind: 'project', projectId: null, title: {} } }))
     assert.deepEqual(hidden?.context, { kind: 'project', projectId: null, title: {} })
+  })
+
+  it('names the form’s section on the event’s page only when its title adds something (ADR 0053)', () => {
+    const context = { kind: 'event' as const, eventId: EVENT, title: { en: 'Sumo Robot', ar: 'سومو روبوت' }, date: '', location: null }
+    assert.equal(formHeading({ title: { en: 'Team entry', ar: 'تسجيل الفرق' }, context }, 'ar'), 'تسجيل الفرق')
+    assert.equal(formHeading({ title: { en: 'Team entry', ar: '' }, context }, 'ar'), 'Team entry')
+    assert.equal(formHeading({ title: { en: ' sumo robot ', ar: '' }, context }, 'en'), '')
+    assert.equal(formHeading({ title: {}, context }, 'en'), '')
+  })
+
+  it('reads which questions are about teammates and a form its event no longer uses (ADR 0053)', () => {
+    const state = { ...publicForm().data.state, open: false, reason: 'method' }
+    const form = parsePublicForm(publicForm({ teammateQuestions: ['q_idea000001', 7], state }))
+    assert.deepEqual(form?.teammateQuestions, ['q_idea000001'])
+    assert.equal(form?.state.open, false)
+    assert.equal(form?.state.reason, 'method')
+    // An older Core sends no list: the message then has names and emails only.
+    assert.deepEqual(parsePublicForm(publicForm())?.teammateQuestions, [])
   })
 
   it('lists a project’s forms, dropping any malformed one', () => {

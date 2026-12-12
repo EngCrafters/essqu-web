@@ -1,9 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import { Modal, StatusBadge, type StatusTone } from '@/components/platform/Platform'
+import { useRegistrationOutcome } from '@/components/platform/RegistrationOutcome'
 import {
   checkFile,
   fetchOwnRegistration,
@@ -23,10 +24,12 @@ import {
 } from '@/lib/core-api/forms'
 import { isMemberProfile, memberCall, normalizePhone, type MemberProfile } from '@/lib/core-api/member-events'
 import { checkAnswers, isQuestion, localized, pages, visibleItems, type AnswerValue, type Item, type Participation, type Structure } from '@/lib/forms/rules'
+import { WrittenLine } from '@/components/ui/WrittenText'
+import { teammateText } from '@/lib/forms/teammates'
 import { registrationForms, type RegistrationFormsCopy } from '@/lib/i18n/dictionaries/pages/registration-forms'
 import type { MemberAuthSettings } from '@/lib/member-auth/client'
 import { routes } from '@/lib/routes'
-import { FormItem, FormText, TeamFields, type FileState, type RawValue, type TeamDraft } from './FormFields'
+import { FormItem, FormProse, FormText, Marker, TeamFields, widths, type FileState, type RawValue, type TeamDraft } from './FormFields'
 import styles from './Forms.module.css'
 
 /** Wall-clock milliseconds, for event handlers only (never read while rendering). */
@@ -136,8 +139,21 @@ function answerShown(item: Item, value: AnswerValue, own: OwnRegistration, copy:
  * register with their name and email; a signed-in member registers from their profile, sees their
  * registration here, and may edit or withdraw it when the form allows. Core decides every outcome;
  * nothing is claimed until it answers, and a pending request can't be sent twice.
+ *
+ * On an event's page (`section`) it brings its own section, with the introduction beside it, and
+ * leaves the page alone when it has nothing to offer: the event's card already says why.
  */
-export function RegistrationForm({ form, baseUrl, authSettings }: { form: PublicForm; baseUrl: string | null; authSettings: MemberAuthSettings | null }) {
+export function RegistrationForm({
+  form,
+  baseUrl,
+  authSettings,
+  section,
+}: {
+  form: PublicForm
+  baseUrl: string | null
+  authSettings: MemberAuthSettings | null
+  section?: { id: string; title: string; intro?: ReactNode; returnTo: string }
+}) {
   const { locale, intl } = useI18n()
   const copy: RegistrationFormsCopy = registrationForms[locale]
   const baseId = useId()
@@ -165,6 +181,7 @@ export function RegistrationForm({ form, baseUrl, authSettings }: { form: Public
   const [needsPhone, setNeedsPhone] = useState(false)
   const [withdrawing, setWithdrawing] = useState(false)
 
+  const { report } = useRegistrationOutcome()
   const inFlight = useRef(false)
   const retryAt = useRef(0)
   const refs = useRef<Record<string, HTMLElement | null>>({})
@@ -197,9 +214,21 @@ export function RegistrationForm({ form, baseUrl, authSettings }: { form: Public
   }, [authSettings, baseUrl, form.id, membersOnly, copy.noMembership])
 
   // The answer from Core takes the focus once it is on screen, so assistive technology announces it.
+  // The form it replaces was longer than the screen, so the answer is also brought into view, at once:
+  // a smooth scroll is cut short when the page's length changes under it.
   useEffect(() => {
-    if (result || notice) doneRef.current?.focus()
+    if (!result && !notice) return
+    doneRef.current?.focus({ preventScroll: true })
+    doneRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' })
   }, [result, notice])
+
+  // The event's card beside the description follows what is known here.
+  const active = own && ACTIVE.includes(own.status) ? own : null
+  const known = active ? (active.status as 'confirmed' | 'waitlisted' | 'pending') : result
+  const isOwn = Boolean(active)
+  useEffect(() => {
+    report(known ? { status: known, own: isOwn } : null)
+  }, [known, isOwn, report])
 
   // After a page change or a refused submission: the first problem, or the top of the new page.
   useEffect(() => {
@@ -208,7 +237,7 @@ export function RegistrationForm({ form, baseUrl, authSettings }: { form: Public
     focusNext.current = null
     const target = key === '' ? topRef.current : refs.current[key]
     target?.focus()
-    if (key === '') topRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    if (key === '') topRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
   }, [page, errors])
 
   // ---------------------------------------------------------------- derived state
@@ -499,14 +528,34 @@ export function RegistrationForm({ form, baseUrl, authSettings }: { form: Public
 
   // ---------------------------------------------------------------- rendering
 
-  if (who.kind === 'checking')
-    return (
-      <p className={styles.note} role="status">
-        {copy.checking}
-      </p>
+  const Heading = section ? 'h3' : 'h2'
+  const signIn = `${routes.login}?next=${encodeURIComponent(section?.returnTo ?? routes.form(form.id))}`
+  /** `settled`: the visitor is registered, so the introduction (what to prepare) has done its work. */
+  const frame = (content: ReactNode, settled = false) =>
+    section ? (
+      <section id={section.id} aria-labelledby={`${baseId}-title`} className={styles.eventForm}>
+        <div className={styles.eventFormIntro}>
+          <h2 id={`${baseId}-title`} className={styles.eventFormTitle}>
+            <WrittenLine text={section.title} language={locale} />
+          </h2>
+          {!settled && section.intro}
+        </div>
+        <div className={styles.eventFormBody}>{content}</div>
+      </section>
+    ) : (
+      content
     )
+
+  if (who.kind === 'checking')
+    return section && !form.state.open
+      ? null
+      : frame(
+          <p className={styles.note} role="status">
+            {copy.checking}
+          </p>,
+        )
   if (who.kind === 'failed')
-    return (
+    return frame(
       <div className={styles.panel}>
         <p className={styles.formError} role="alert">
           {copy.outcome.unavailable}
@@ -521,18 +570,17 @@ export function RegistrationForm({ form, baseUrl, authSettings }: { form: Public
         >
           {copy.retry}
         </button>
-      </div>
+      </div>,
     )
 
-  const active = own && ACTIVE.includes(own.status) ? own : null
   const announcement = (result || notice) && (
     <div ref={doneRef} className={styles.done} role="status" tabIndex={-1}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M5 12.5l4.5 4.5L19 7.5" />
       </svg>
       <div>
-        <p>{result ? copy.done[result] : notice}</p>
-        {result && localized(form.confirmation, locale) && <FormText text={form.confirmation} lang={locale} as="p" className={styles.confirmation} />}
+        <p className={styles.doneTitle}>{result ? copy.done[result] : notice}</p>
+        {result && <FormProse text={form.confirmation} lang={locale} className={styles.confirmation} />}
       </div>
     </div>
   )
@@ -541,14 +589,14 @@ export function RegistrationForm({ form, baseUrl, authSettings }: { form: Public
   if (active && mode === 'new') {
     const structure = active.structure ?? form.structure
     const answered = structure.items.filter((i) => isQuestion(i.type) && active.answers[i.id] !== undefined)
-    return (
+    return frame(
       <div className={styles.stack}>
         {announcement}
         <section className={styles.panel} aria-labelledby={`${baseId}-own`}>
           <div className={styles.panelHead}>
-            <h2 id={`${baseId}-own`} className={styles.sectionTitle}>
+            <Heading id={`${baseId}-own`} className={styles.sectionTitle}>
               {copy.ownTitle}
-            </h2>
+            </Heading>
             <StatusBadge tone={TONE[active.status]}>{copy.statuses[active.status]}</StatusBadge>
           </div>
           <dl className={styles.answers}>
@@ -608,11 +656,12 @@ export function RegistrationForm({ form, baseUrl, authSettings }: { form: Public
         >
           <p>{copy.withdrawBody}</p>
         </Modal>
-      </div>
+      </div>,
+      true,
     )
   }
 
-  if (result && !member) return <div className={styles.stack}>{announcement}</div>
+  if (result && !member) return frame(announcement, true)
 
   // Why no form is offered.
   const closedReason = !form.state.open
@@ -622,39 +671,43 @@ export function RegistrationForm({ form, baseUrl, authSettings }: { form: Public
         ? copy.ended
         : form.state.reason === 'event_unavailable'
           ? copy.eventUnavailable
-          : copy.closed
+          : form.state.reason === 'method'
+            ? copy.elsewhere
+            : copy.closed
     : form.state.full && !form.state.waitlistAvailable
       ? copy.full
       : null
   if (closedReason && mode === 'new')
-    return (
-      <div className={styles.stack}>
-        {announcement}
-        <p className={styles.panel}>{closedReason}</p>
-      </div>
-    )
+    return section && !announcement
+      ? null
+      : frame(
+          <div className={styles.stack}>
+            {announcement}
+            <p className={styles.panel}>{closedReason}</p>
+          </div>,
+        )
   if (who.kind === 'blocked')
-    return (
+    return frame(
       <div className={styles.panel}>
         <p>{who.message}</p>
-      </div>
+      </div>,
     )
   if (form.audience === 'members' && !member)
-    return (
+    return frame(
       <div className={styles.panel}>
         <p>{copy.membersOnly}</p>
         {authSettings && (
-          <Link href={`${routes.login}?next=${encodeURIComponent(routes.form(form.id))}`} className="btn btn--primary">
+          <Link href={signIn} className="btn btn--primary">
             {copy.signIn}
           </Link>
         )}
-      </div>
+      </div>,
     )
   if (!baseUrl)
-    return (
+    return frame(
       <p className={styles.panel} role="status">
         {copy.outcome.unavailable}
-      </p>
+      </p>,
     )
 
   const errorFor = (key: string) => errors[key] ?? null
@@ -662,10 +715,10 @@ export function RegistrationForm({ form, baseUrl, authSettings }: { form: Public
     refs.current[key] = el
   }
   const identityField = (key: 'name' | 'email' | 'phone', label: string, input: { type: string; autoComplete: string; max: number; help?: string }) => (
-    <div className={styles.field} data-invalid={errorFor(key) ? '' : undefined}>
+    <div className={styles.field} data-width={input.help ? 'alone' : 'half'} data-invalid={errorFor(key) ? '' : undefined}>
       <label htmlFor={`${baseId}-${key}`}>
         {label}
-        {key === 'phone' && !phoneRequired ? <span className={styles.optionalMark}> ({copy.optional})</span> : null}
+        <Marker required={key !== 'phone' || phoneRequired} copy={copy} />
       </label>
       {input.help && (
         <p id={`${baseId}-${key}-help`} className={styles.help}>
@@ -699,17 +752,24 @@ export function RegistrationForm({ form, baseUrl, authSettings }: { form: Public
     </div>
   )
 
-  return (
+  const width = widths(shownPages[current] ?? [], locale)
+  return frame(
     <div className={styles.stack}>
       {announcement}
       {own && !active && mode === 'new' && !result && <p className={styles.note}>{copy.previous(copy.statuses[own.status])}</p>}
       {waitlist && mode === 'new' && <p className={styles.note}>{copy.fullWaitlist}</p>}
-      <form className={styles.form} onSubmit={submit} noValidate aria-busy={pending} aria-labelledby={`${baseId}-page`}>
-        <div ref={topRef} tabIndex={-1} className={styles.pageHead}>
-          <p id={`${baseId}-page`} className={styles.note}>
-            {mode === 'edit' ? copy.edit : shownPages.length > 1 ? copy.page(current + 1, shownPages.length) : copy.yourDetails}
-          </p>
-        </div>
+      <form className={styles.form} onSubmit={submit} noValidate aria-busy={pending} aria-label={copy.metaTitle}>
+        {/* Where the form begins again: a new page, or a registration being edited. A single page needs no label. */}
+        {(mode === 'edit' || shownPages.length > 1) && (
+          <div ref={topRef} tabIndex={-1} className={styles.pageHead}>
+            <p>{[mode === 'edit' ? copy.edit : '', shownPages.length > 1 ? copy.page(current + 1, shownPages.length) : ''].filter(Boolean).join(' · ')}</p>
+            {shownPages.length > 1 && (
+              <span className={styles.progress} aria-hidden="true">
+                <span style={{ inlineSize: `${((current + 1) / shownPages.length) * 100}%` }} />
+              </span>
+            )}
+          </div>
+        )}
 
         {current === 0 && (
           <>
@@ -724,7 +784,7 @@ export function RegistrationForm({ form, baseUrl, authSettings }: { form: Public
                   ) : (
                     authSettings && (
                       <p className={styles.help}>
-                        {copy.guestNote} <Link href={`${routes.login}?next=${encodeURIComponent(routes.form(form.id))}`}>{copy.guestSignIn}</Link>
+                        {copy.guestNote} <Link href={signIn}>{copy.guestSignIn}</Link>
                       </p>
                     )
                   )}
@@ -737,7 +797,10 @@ export function RegistrationForm({ form, baseUrl, authSettings }: { form: Public
 
             {form.participation === 'either' && (
               <fieldset className={styles.group} data-invalid={errorFor('participation') ? '' : undefined} disabled={pending}>
-                <legend>{copy.participation}</legend>
+                <legend>
+                  {copy.participation}
+                  <Marker required copy={copy} />
+                </legend>
                 <div className={`${styles.choices} ${styles.inline}`}>
                   {(['individual', 'team'] as const).map((p, i) => (
                     <label key={p} className={styles.choice}>
@@ -769,6 +832,16 @@ export function RegistrationForm({ form, baseUrl, authSettings }: { form: Public
                 membersOnly={form.teamMembers === 'members'}
                 disabled={pending}
                 errors={errors}
+                message={teammateText({
+                  title: localized(form.context.kind === 'event' ? form.context.title : form.title, locale),
+                  structure: form.structure,
+                  questions: form.teammateQuestions,
+                  teamMembers: form.teamMembers,
+                  teamMin: form.teamMin,
+                  teamMax: form.teamMax,
+                  language: locale,
+                  words: copy.teammateMessage,
+                })}
                 onChange={(next) => {
                   setTeam(next)
                   setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !k.startsWith('team'))))
@@ -785,6 +858,8 @@ export function RegistrationForm({ form, baseUrl, authSettings }: { form: Public
           <FormItem
             key={item.id}
             item={item}
+            heading={Heading}
+            width={width[item.id]}
             baseId={baseId}
             lang={locale}
             copy={copy}
@@ -847,6 +922,6 @@ export function RegistrationForm({ form, baseUrl, authSettings }: { form: Public
         </div>
         <p className={styles.note}>{copy.privacy}</p>
       </form>
-    </div>
+    </div>,
   )
 }

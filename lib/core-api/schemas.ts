@@ -1,4 +1,16 @@
-import type { CoreAvailability, CoreConflictReason, CoreEvent, CoreEventList, CoreProblem, CoreProblemCode, CoreRegistrationStatus } from './types'
+import { isRegistrationEmail, isRegistrationUrl } from './event-registration'
+import type {
+  CoreAvailability,
+  CoreConflictReason,
+  CoreEvent,
+  CoreEventList,
+  CoreEventRegistration,
+  CoreProblem,
+  CoreProblemCode,
+  CoreRegistrationMethod,
+  CoreRegistrationState,
+  CoreRegistrationStatus,
+} from './types'
 
 /*
  * Runtime validation of Core's JSON at the HTTP boundary. A response that isn't the v1 shape
@@ -43,6 +55,33 @@ const isDateTime = (v: unknown): v is string =>
 /** An optional language text (Core ADR 0050): kept when it is a non-blank string, otherwise dropped. */
 const languageText = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null)
 
+const METHODS: readonly CoreRegistrationMethod[] = ['internal', 'external', 'email', 'none']
+const STATES: readonly CoreRegistrationState[] = ['open', 'waitlist', 'full', 'not_open', 'closed', 'none']
+
+/**
+ * How an event takes registrations (Core ADR 0053). One this site can't follow safely (an unknown
+ * method, or an open registration without a link or address it may use) is dropped, not fatal: the
+ * event then shows what `availability` says, and no unsafe link is ever rendered.
+ */
+function parseEventRegistration(input: unknown): CoreEventRegistration | undefined {
+  if (!isRecord(input)) return undefined
+  const method = METHODS.find((m) => m === input.method)
+  const state = STATES.find((s) => s === input.state)
+  if (!method || !state || (method === 'none') !== (state === 'none')) return undefined
+  const open = state === 'open'
+  const url = open && method === 'external' && isRegistrationUrl(input.url) ? input.url : null
+  const email = open && method === 'email' && isRegistrationEmail(input.email) ? input.email : null
+  if (open && ((method === 'external' && !url) || (method === 'email' && !email))) return undefined
+  return {
+    method,
+    state,
+    opensAt: isDateTime(input.opensAt) ? input.opensAt : null,
+    closesAt: isDateTime(input.closesAt) ? input.closesAt : null,
+    url,
+    email,
+  }
+}
+
 export function parseEvent(input: unknown): Parsed<CoreEvent> {
   if (!isRecord(input)) return { ok: false }
   const { id, title, description, eventDate, location, committeeName, availability } = input
@@ -60,6 +99,7 @@ export function parseEvent(input: unknown): Parsed<CoreEvent> {
     typeof form === 'object' && form !== null && typeof (form as Record<string, unknown>).id === 'string' && UUID.test((form as { id: string }).id)
       ? { id: (form as { id: string }).id.toLowerCase(), custom: (form as Record<string, unknown>).custom === true }
       : undefined
+  const registration = parseEventRegistration(input.registration)
   if (
     input.coverImageUrl !== undefined &&
     input.coverImageUrl !== null &&
@@ -87,6 +127,7 @@ export function parseEvent(input: unknown): Parsed<CoreEvent> {
       descriptionAr: languageText(input.descriptionAr),
       ...(input.coverImageUrl !== undefined ? { coverImageUrl: input.coverImageUrl as string | null } : {}),
       ...(registrationForm ? { registrationForm } : {}),
+      ...(registration ? { registration } : {}),
     },
   }
 }

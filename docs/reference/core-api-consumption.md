@@ -126,11 +126,21 @@ The website does **not** call `GET /health`.
   - `title` and `description` to both languages (Core ADR 0050): each language's own text
     (`titleEn`, `titleAr`, `descriptionEn`, `descriptionAr`), otherwise the other language's,
     otherwise the display text an older Core sends alone. Each language's description is split into
-    its own summary and paragraphs; a malformed language text is dropped, not the event;
+    its own summary (a short first line) and the rest, kept as typed with the language it is
+    written in: Arabic saved in the English field is still Arabic
+    ([`lib/event-description.ts`](../../lib/event-description.ts), a copy of Core's reader; both
+    test `tests/fixtures/event-descriptions.json`). A malformed language text is dropped, not the
+    event;
   - `endsAt` (Core ADR 0051) to the view's `end` when it is a date after the start (otherwise it is
     dropped, not the event): the time range, and an event counts as past once it ends;
-  - `committeeName` to a known committee or a plain name;
-  - `availability` to the panel state;
+  - `committeeName` to a known committee or a plain name (the event page no longer shows it);
+  - `registration` (Core ADR 0053) to the panel state and how people register (`registerBy`): the
+    method, the dates, and the link or address. `parseEventRegistration` drops a registration whose
+    method or state is unknown, whose link is not an ordinary `http`/`https` address with a real
+    host name, or whose address could add to a message, and the event then reads as an older one;
+    a link or address that arrives while registration isn't open is dropped
+    ([`lib/core-api/event-registration.ts`](../../lib/core-api/event-registration.ts));
+  - `availability` to the panel state when Core sends no `registration` (before migration 0064);
   - `coverImageUrl` to `/media/events/{id}?v=…`, plus a `srcSet` of the 300 px and 600 px copies
     and the 1600 px cover when the version is a `.webp` (an optimized cover,
     [`lib/core-api/images.ts`](../../lib/core-api/images.ts)); older covers have no copies and keep

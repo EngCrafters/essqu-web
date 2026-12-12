@@ -7,8 +7,27 @@
  * own view model.
  */
 
-/** Derived by Core from status, capacity and the waitlist. Never inferred on the landing. */
+/**
+ * Registration on this site only (`closed` for an event that registers elsewhere, Core ADR 0053).
+ * Derived by Core from status, capacity and the waitlist. Never inferred on the landing.
+ */
 export type CoreAvailability = 'open' | 'waitlist' | 'closed'
+
+/** Core ADR 0053: how people register for an event. `internal` is a form on this site. */
+export type CoreRegistrationMethod = 'internal' | 'external' | 'email' | 'none'
+/** Derived by Core from the method, the registration dates and status, and the event. */
+export type CoreRegistrationState = 'open' | 'waitlist' | 'full' | 'not_open' | 'closed' | 'none'
+
+export interface CoreEventRegistration {
+  method: CoreRegistrationMethod
+  state: CoreRegistrationState
+  opensAt: string | null
+  /** Never after the event starts. */
+  closesAt: string | null
+  /** The link or the address, only while registration is open. */
+  url: string | null
+  email: string | null
+}
 
 /** `components/schemas/Event`. */
 export interface CoreEvent {
@@ -34,6 +53,8 @@ export interface CoreEvent {
   phoneRequired?: boolean
   /** Core ADR 0046: the event's registration form; `custom` when it asks more than name and email. */
   registrationForm?: { id: string; custom: boolean }
+  /** Core ADR 0053. Absent from an older Core, whose events all register on this site. */
+  registration?: CoreEventRegistration
 }
 
 /** `components/schemas/EventList`. Pages hold at most 20 events; pass `nextCursor` back verbatim. */

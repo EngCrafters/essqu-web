@@ -35,7 +35,7 @@ describe('event descriptions', () => {
     const text = '[A useful label](https://example.com/' + 'x'.repeat(600) + ')'
     const split = splitDescription(text)
     assert.equal(split.summary, 'A useful label')
-    assert.equal(split.about[0], text)
+    assert.equal(split.rest, text)
   })
 })
 describe('event media and phone contracts', () => {

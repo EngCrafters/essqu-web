@@ -103,13 +103,16 @@ export const en = {
     registration: {
       open: 'Registration open',
       waitlist: 'Waitlist only',
+      full: 'Full',
+      not_open: 'Registration not open yet',
       closed: 'Registration closed',
+      none: 'No registration needed',
       preview: 'Registration opens with Phase 1',
     },
     previewRegistration: 'Preview registration',
     previewFor: (label: string, title: string) => `${label} for ${title}`,
     /** Events published through the platform: the action follows the event's registration state. */
-    actions: { open: 'Register', waitlist: 'Join the waitlist', closed: 'View event' },
+    actions: { open: 'Register', waitlist: 'Join the waitlist', full: 'View event', not_open: 'View event', closed: 'View event', none: 'View event' },
     unavailable: 'Events can’t be shown right now. Please check back shortly.',
   },
 

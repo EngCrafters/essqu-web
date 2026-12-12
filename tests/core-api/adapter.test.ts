@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { EVENT_DRAWINGS, drawingFor, organiserFor, paragraphs, splitDescription, toEventView, toHomeEvent } from '@/lib/core-api/adapter'
+import { EVENT_DRAWINGS, drawingFor, organiserFor, splitDescription, toEventView, toHomeEvent } from '@/lib/core-api/adapter'
 import { parseEvent } from '@/lib/core-api/schemas'
 import type { CoreEvent } from '@/lib/core-api/types'
 import { IDS, coreEvent } from '../support/core'
@@ -12,19 +12,28 @@ const event = (overrides: Record<string, unknown> = {}): CoreEvent => {
 }
 
 describe('description', () => {
-  it('treats every non-empty line as a paragraph, as Core renders it', () => {
-    assert.deepEqual(paragraphs('One.\r\n\r\n  Two  words.\nThree.\n'), ['One.', 'Two words.', 'Three.'])
-  })
-
   it('uses a short first paragraph as the summary without repeating it below', () => {
-    assert.deepEqual(splitDescription('Short opening.\nMore detail.'), { summary: 'Short opening.', about: ['More detail.'] })
+    assert.deepEqual(splitDescription('Short opening.\nMore detail.'), { summary: 'Short opening.', rest: 'More detail.' })
+    assert.deepEqual(splitDescription('Only this.'), { summary: 'Only this.', rest: '' })
+    assert.deepEqual(splitDescription('Opening.\r\n\r\nSecond.\r\n\r\n1. One\r\n2. Two'), {
+      summary: 'Opening.',
+      rest: 'Second.\r\n\r\n1. One\r\n2. Two',
+    })
   })
 
   it('shortens a long opening for the summary and keeps it whole below', () => {
     const long = 'word '.repeat(120).trim()
-    const { summary, about } = splitDescription(`${long}\nSecond.`)
+    const { summary, rest } = splitDescription(`${long}\nSecond.`)
     assert.ok(summary.length <= 281 && summary.endsWith('…'))
-    assert.deepEqual(about, [long, 'Second.'])
+    assert.equal(rest, `${long}\nSecond.`)
+  })
+
+  it('keeps a description that opens with a heading or a list whole, and sums it up', () => {
+    const text = 'About the competition:\n- Teams of three\n- Any robot\nBring your own tools.'
+    assert.deepEqual(splitDescription(text), { summary: 'Bring your own tools.', rest: text })
+    const list = '1. Register\n2. Build'
+    assert.equal(splitDescription(list).rest, list)
+    assert.ok(splitDescription(list).summary.length > 0)
   })
 })
 
@@ -61,10 +70,8 @@ describe('toEventView', () => {
     assert.equal(view.registration, 'waitlist')
     assert.equal(view.location, null)
     assert.deepEqual(view.summary.en, 'A short first paragraph.')
-    assert.deepEqual(
-      view.about.map((p) => p.en),
-      ['A second paragraph with details.'],
-    )
+    assert.deepEqual(view.description?.en, { text: 'A second paragraph with details.', language: 'en' })
+    assert.deepEqual(view.about, [])
     assert.deepEqual(view.organizerName?.en, 'Forum Committee')
     for (const absent of ['type', 'end', 'capacity', 'registered', 'waitlist', 'attended', 'image', 'activity', 'featured'] as const) {
       assert.equal(view[absent], undefined, absent)

@@ -8,6 +8,7 @@ import { StatusBadge } from '@/components/platform/Platform'
 import { STATUS_TONE, eventStatus, myRegistration, seatsTaken } from '@/components/platform/registration'
 import { IconArrowRight } from '@/components/ui/icons'
 import { ItemMedia } from '@/components/ui/Plate'
+import { WrittenLine } from '@/components/ui/WrittenText'
 import type { EventView } from '@/content/platform/events'
 import { eventDateParts, eventTimesIsolated } from '@/lib/format'
 import styles from './Events.module.css'
@@ -18,7 +19,7 @@ import styles from './Events.module.css'
  * private).
  */
 export function FeaturedEvent({ event, held, now }: { event: EventView; held: string[]; now?: string }) {
-  const { t, l, intl } = useI18n()
+  const { t, l, locale, intl } = useI18n()
   const c = t.platform.eventsPage
   const session = useDemoSession()
   const status = eventStatus(event, myRegistration(event.slug, session.registrations, held), now)
@@ -44,12 +45,12 @@ export function FeaturedEvent({ event, held, now }: { event: EventView; held: st
           <span className="chip chip--brand">{c.featured}</span>
           <StatusBadge tone={STATUS_TONE[status]}>{t.platform.status[status]}</StatusBadge>
         </span>
-        <span className={styles.featuredTitle} dir="auto">
-          {l(event.title)}
+        <span className={styles.featuredTitle}>
+          <WrittenLine text={l(event.title)} language={locale} />
         </span>
         <span className={styles.cardMeta}>
           {d.weekday} · {eventTimesIsolated(event.start, event.end, intl)}
-          {event.location && <> · {l(event.location)}</>}
+          {event.location && <> · <bdi>{l(event.location)}</bdi></>}
         </span>
         <span className={styles.featuredFoot}>
           {taken !== null && (
