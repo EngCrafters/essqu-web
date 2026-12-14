@@ -164,7 +164,13 @@ The website does **not** call `GET /health`.
 | Membership options         | `CORE_API_TIMEOUT_MS`                           | none                                                                        | Next.js data cache, 300 s; `null` (form unavailable) on any failure                          |
 | Membership application     | 90 s                                            | never                                                                       | not applicable                                                                               |
 | SQU verification evidence  | 60 s                                            | never                                                                       | `no-store`                                                                                   |
-| Membership status, `/me/*` | 10–15 s (photos and project images 30 s)        | never                                                                       | `no-store`                                                                                   |
+| Membership status          | 8 s per attempt, 20 s in all                    | Up to 3 attempts on a network error, timeout, 408/425/429/5xx (600 ms, then 1.8 s, ±25%; `Retry-After` up to 5 s); never on 401, 403, 404 or a malformed answer | `no-store`; concurrent requests share one                                                    |
+| Other `/me/*`              | 10–15 s (photos and project images 30 s)        | never                                                                       | `no-store`                                                                                   |
+
+Each membership attempt sends `X-Request-Id: web-<reference>-<attempt>`, which Core echoes and
+logs with its errors (`member_auth_unavailable`, `own_membership_failed`); the sign-in page shows the
+reference when the status can't be loaded
+([`lib/member-auth/membership.ts`](../../lib/member-auth/membership.ts)).
 
 `errors.ts` maps statuses to `not-found`, `unauthorized`, `forbidden`, `rate-limited`,
 `unavailable` (any 5xx), `bad-status`, `invalid-response`, `timeout` and `network`. Pages only

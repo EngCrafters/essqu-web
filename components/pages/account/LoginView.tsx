@@ -69,6 +69,23 @@ export function LoginView({
     [client, coreBaseUrl, returnTo],
   )
 
+  // Asking again uses the session as it is now: Supabase may have refreshed it meanwhile.
+  const retryMembership = useCallback(async () => {
+    if (!client) return
+    const session = (await client.auth.getSession()).data.session
+    if (session) await loadMembership(session)
+    else setPhase('form')
+  }, [client, loadMembership])
+
+  // A status that couldn't be loaded is asked for again as soon as the browser is back online.
+  const unavailable = membership?.kind === 'unavailable'
+  useEffect(() => {
+    if (!unavailable) return
+    const again = () => void retryMembership()
+    window.addEventListener('online', again)
+    return () => window.removeEventListener('online', again)
+  }, [unavailable, retryMembership])
+
   useEffect(() => {
     if (!client) return
     let cancelled = false
@@ -201,8 +218,14 @@ export function LoginView({
           <p className={a.muted}>{s.signedInAs(signedInEmail)}</p>
           <h2 className={a.statusTitle}>{view.title}</h2>
           <p>{view.body}</p>
+          {membership?.kind === 'unavailable' && membership.reference ? <p className={a.muted}>{s.reference(membership.reference)}</p> : null}
         </div>
         <div className={a.buttons}>
+          {membership?.kind === 'unavailable' ? (
+            <button type="button" className="btn btn--primary" onClick={() => void retryMembership()}>
+              {s.retry}
+            </button>
+          ) : null}
           {view.action ? (
             <Link href={view.action.href} className="btn btn--primary">
               {view.action.label}
