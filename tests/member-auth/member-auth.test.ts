@@ -88,15 +88,97 @@ describe('the signed-in person’s own membership', () => {
     assert.deepEqual(await fetchOwnMembership(BASE, TOKEN, fakeFetch(() => json({ data: { emailConfirmed: false, member: null, application: null } })).impl), { kind: 'unconfirmed' })
   })
 
+  // No real waiting in tests: pauses are recorded, the clock moves only when told.
+  const instant = () => {
+    const pauses: number[] = []
+    let clock = 0
+    const sleep = async (ms: number) => {
+      pauses.push(ms)
+      clock += ms
+    }
+    return { pauses, tick: (ms: number) => (clock += ms), options: { sleep, now: () => clock, random: () => 0.5, reference: 'ref0123456' } }
+  }
+
   it('tells signed-out from unavailable, and distrusts odd answers', async () => {
-    assert.deepEqual(await fetchOwnMembership(BASE, TOKEN, fakeFetch(() => json(problem(401, 'unauthorized'), 401)).impl), { kind: 'signed-out' })
-    assert.deepEqual(await fetchOwnMembership(BASE, TOKEN, fakeFetch(() => json(problem(503, 'service-unavailable'), 503)).impl), { kind: 'unavailable' })
-    assert.deepEqual(await fetchOwnMembership(BASE, TOKEN, fakeFetch(() => json({ data: { emailConfirmed: true, member: { status: 'admin', since: 'x' }, application: null } })).impl), { kind: 'unavailable' })
-    assert.deepEqual(await fetchOwnMembership(BASE, TOKEN, fakeFetch(() => json({ data: { emailConfirmed: true, member: null, application: { status: 'hacked', submittedAt: '2026-10-20T10:00:00.000Z' } } })).impl), { kind: 'unavailable' })
+    const t = instant()
+    assert.deepEqual(await fetchOwnMembership(BASE, TOKEN, fakeFetch(() => json(problem(401, 'unauthorized'), 401)).impl, t.options), { kind: 'signed-out' })
+    assert.deepEqual(await fetchOwnMembership(BASE, TOKEN, fakeFetch(() => json(problem(503, 'service-unavailable'), 503)).impl, t.options), { kind: 'unavailable', reference: 'ref0123456', problem: 'server' })
+    assert.deepEqual(await fetchOwnMembership(BASE, TOKEN, fakeFetch(() => json({ data: { emailConfirmed: true, member: { status: 'admin', since: 'x' }, application: null } })).impl, t.options), { kind: 'unavailable', reference: 'ref0123456', problem: 'answer' })
+    assert.equal((await fetchOwnMembership(BASE, TOKEN, fakeFetch(() => json({ data: { emailConfirmed: true, member: null, application: { status: 'hacked', submittedAt: '2026-10-20T10:00:00.000Z' } } })).impl, t.options)).kind, 'unavailable')
     const offline = fakeFetch(() => {
       throw new TypeError('Failed to fetch')
     })
-    assert.deepEqual(await fetchOwnMembership(BASE, TOKEN, offline.impl), { kind: 'unavailable' })
+    assert.deepEqual(await fetchOwnMembership(BASE, TOKEN, offline.impl, t.options), { kind: 'unavailable', reference: 'ref0123456', problem: 'network' })
+  })
+
+  it('asks again after a temporary failure, with growing pauses, and then answers', async () => {
+    const t = instant()
+    const flaky = fakeFetch(
+      () => {
+        throw new TypeError('Failed to fetch')
+      },
+      () => json(problem(503, 'service-unavailable'), 503),
+      () => json({ data: { emailConfirmed: true, member: { status: 'member', since: '2026-11-01T08:00:00.000Z' }, application: null } }),
+    )
+    assert.deepEqual(await fetchOwnMembership(BASE, TOKEN, flaky.impl, t.options), { kind: 'member', since: '2026-11-01T08:00:00.000Z' })
+    assert.equal(flaky.calls.length, 3)
+    // 600 ms, then three times longer (with random() = 0.5 the jitter is neutral).
+    assert.deepEqual(t.pauses, [600, 1800])
+    // Every attempt is told apart for Core's logs, in the form Core accepts.
+    const ids = flaky.calls.map((c) => (c.init.headers as Record<string, string>)['x-request-id'])
+    assert.deepEqual(ids, ['web-ref0123456-1', 'web-ref0123456-2', 'web-ref0123456-3'])
+    for (const id of ids) assert.match(id!, /^[A-Za-z0-9._-]{8,128}$/)
+  })
+
+  it('stops after three attempts, and never asks again when the answer would not change', async () => {
+    const down = fakeFetch(() => json(problem(503, 'service-unavailable'), 503))
+    assert.equal((await fetchOwnMembership(BASE, TOKEN, down.impl, instant().options)).kind, 'unavailable')
+    assert.equal(down.calls.length, 3)
+    for (const status of [400, 403, 404]) {
+      const refused = fakeFetch(() => json(problem(status, 'forbidden'), status))
+      assert.equal((await fetchOwnMembership(BASE, TOKEN, refused.impl, instant().options)).kind, 'unavailable')
+      assert.equal(refused.calls.length, 1, String(status))
+    }
+    const signedOut = fakeFetch(() => json(problem(401, 'unauthorized'), 401))
+    await fetchOwnMembership(BASE, TOKEN, signedOut.impl, instant().options)
+    assert.equal(signedOut.calls.length, 1)
+  })
+
+  it('reports a timeout, honours a short Retry-After, and keeps to the overall time budget', async () => {
+    const t = instant()
+    const slow = fakeFetch(() => {
+      t.tick(8_000)
+      throw new DOMException('The operation timed out.', 'TimeoutError')
+    })
+    const slowResult = await fetchOwnMembership(BASE, TOKEN, slow.impl, t.options)
+    assert.equal(slowResult.kind === 'unavailable' && slowResult.problem, 'timeout')
+    // 8 s + 0.6 s + 8 s leaves no room for the 1.8 s pause and a useful third attempt within 20 s.
+    assert.equal(slow.calls.length, 2)
+    const limited = instant()
+    const busy = fakeFetch(
+      () => json(problem(429, 'rate-limited'), 429, { 'retry-after': '2' }),
+      () => json({ data: { emailConfirmed: true, member: null, application: null } }),
+    )
+    assert.deepEqual(await fetchOwnMembership(BASE, TOKEN, busy.impl, limited.options), { kind: 'none' })
+    assert.deepEqual(limited.pauses, [2000])
+    const greedy = instant()
+    const capped = fakeFetch(
+      () => json(problem(503, 'service-unavailable'), 503, { 'retry-after': '120' }),
+      () => json({ data: { emailConfirmed: true, member: null, application: null } }),
+    )
+    await fetchOwnMembership(BASE, TOKEN, capped.impl, greedy.options)
+    assert.deepEqual(greedy.pauses, [5000])
+  })
+
+  it('shares one request when the page and the navigation bar ask at once', async () => {
+    const once = fakeFetch(() => json({ data: { emailConfirmed: true, member: null, application: null } }))
+    const [a, b] = await Promise.all([fetchOwnMembership(BASE, TOKEN, once.impl), fetchOwnMembership(BASE, TOKEN, once.impl)])
+    assert.deepEqual(a, { kind: 'none' })
+    assert.deepEqual(b, { kind: 'none' })
+    assert.equal(once.calls.length, 1)
+    // Once answered, the next question is asked afresh.
+    await fetchOwnMembership(BASE, TOKEN, once.impl)
+    assert.equal(once.calls.length, 2)
   })
 })
 

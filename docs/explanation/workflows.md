@@ -268,7 +268,12 @@ sequenceDiagram
    - It shows member, applicant stage, unconfirmed or none.
    - A `401` signs the browser out locally and shows the form again.
    - With a valid `?next=` and an approved member, it navigates there.
-   - If Core cannot answer, it shows "Your membership status couldn't be loaded right now".
+   - A temporary failure (no connection, a timeout, Core or Supabase briefly unavailable) is tried
+     again up to three times within 20 seconds; the page and the account menu share one request.
+   - If Core still cannot answer, it shows "Your membership status couldn't be loaded right now.
+     Check your connection and try again", a reference code (matching the request ID in Core's
+     logs), and **Try again**. It asks again by itself when the browser comes back online. The
+     visitor stays signed in.
 6. **Sign-out** (account menu or status view) calls `signOut({ scope: 'local' })` and clears the
    cached summary.
 
