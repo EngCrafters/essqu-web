@@ -48,6 +48,8 @@ export interface CoreEvent {
   endsAt?: string | null
   location: string | null
   committeeName: string
+  /** Core ADR 0054: the committee's Arabic name from the database; null or absent without one. */
+  committeeNameAr?: string | null
   availability: CoreAvailability
   coverImageUrl?: string | null
   phoneRequired?: boolean

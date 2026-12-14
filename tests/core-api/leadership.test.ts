@@ -43,8 +43,25 @@ describe('the leadership tree from Core', () => {
       ['chief', 'assistant_chief'],
     )
     assert.equal(tree.committees[0]!.board, true)
+    // A Core from before ADR 0054 sends the English name only.
+    assert.deepEqual(tree.committees[1]!.name, { en: 'Media Committee', ar: null })
     assert.equal(tree.committees[1]!.teams[0]!.name.ar, 'فريق التصوير')
     assert.equal(tree.committees[1]!.leaders[0]!.name, 'Salim')
+  })
+
+  it('names committees as Core’s database does, Arabic included (Core ADR 0054)', () => {
+    const named = response()
+    ;(named.data.committees[1] as Record<string, unknown>).nameAr = 'لجنة الدعم والاسناد'
+    ;(named.data.committees[0] as Record<string, unknown>).nameAr = null
+    const tree = toLeadership(named)
+    assert.ok(tree)
+    assert.deepEqual(tree.committees[1]!.name, { en: 'Media Committee', ar: 'لجنة الدعم والاسناد' })
+    assert.deepEqual(tree.committees[0]!.name, { en: 'Board Administration', ar: null })
+    for (const bad of [7, '', ' ', 'x'.repeat(121), { ar: 'x' }]) {
+      const malformed = response()
+      ;(malformed.data.committees[1] as Record<string, unknown>).nameAr = bad
+      assert.equal(toLeadership(malformed), null, JSON.stringify(bad))
+    }
   })
 
   it('fails closed on anything unexpected, so no private field can reach a page', () => {
@@ -60,6 +77,9 @@ describe('the leadership tree from Core', () => {
     const badPhoto = response()
     ;(badPhoto.data.committees[1] as { leaders: object[] }).leaders = [leader(CHIEF, 'Salim', 'chief', 'member-photos/x.jpg')]
     assert.equal(toLeadership(badPhoto), null)
+    const extraKey = response()
+    ;(extraKey.data.committees[1] as Record<string, unknown>).description = 'Private note'
+    assert.equal(toLeadership(extraKey), null)
     const twoBoards = response()
     ;(twoBoards.data.committees[1] as { board: boolean }).board = true
     assert.equal(toLeadership(twoBoards), null)

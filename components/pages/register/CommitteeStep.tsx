@@ -13,11 +13,10 @@ export const NO_TEAM = 'none'
 export type CommitteeChoice = { committee: string; team: string }
 export type CommitteeErrors = { committee?: string; team?: string }
 
-/** Names: Arabic from Core, else the site's translation of a seeded committee, else English. */
+/** Names as Core's database holds them (Core ADR 0054): Arabic when there is one, otherwise English. */
 export function useCommitteeText() {
-  const { t, locale } = useI18n()
-  const translated = t.platform.leadershipPage.committeeNames as Record<string, string>
-  const name = (c: RegistrationCommittee) => (locale === 'ar' ? (c.name.ar ?? translated[c.slug] ?? c.name.en) : c.name.en)
+  const { locale } = useI18n()
+  const name = (c: RegistrationCommittee) => (locale === 'ar' ? (c.name.ar ?? c.name.en) : c.name.en)
   const teamName = (n: { en: string; ar: string | null }) => (locale === 'ar' ? (n.ar ?? n.en) : n.en)
   // A description written in one language only is still shown, in that language.
   const describe = (d: OptionalText) => (locale === 'ar' ? (d.ar ?? d.en) : (d.en ?? d.ar))

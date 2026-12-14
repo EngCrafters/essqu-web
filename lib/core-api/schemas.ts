@@ -116,6 +116,8 @@ export function parseEvent(input: unknown): Parsed<CoreEvent> {
       eventDate,
       location: location?.trim() ? location.trim() : null,
       committeeName: committeeName.trim(),
+      // Core ADR 0054; a malformed or missing Arabic name reads as none.
+      committeeNameAr: languageText(input.committeeNameAr)?.trim() ?? null,
       availability: availability as CoreAvailability,
       ...(input.phoneRequired !== undefined ? { phoneRequired: input.phoneRequired as boolean } : {}),
       // A malformed language text is dropped, not fatal: the display text is still there.

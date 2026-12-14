@@ -87,7 +87,7 @@ allows no credentials.
 | `certificates.ts` `downloadOwnCertificate`                          | `GET /me/certificates/{id}/pdf`                | Own issued certificate as a PDF (saved with `saveBlob`)               |
 | `certificates.ts` `verifyCertificate`; `VerifyPanel.tsx`            | `GET /certificates/verify/{number}`            | Public verification; no key, no session                               |
 | `certificates.ts` `checkCertificateLink`, `downloadWithLink`; `LinkDownload.tsx` | `POST /certificates/download`                  | External recipient's link: the token goes in the body                 |
-| `leadership.server.ts` `getLeadership`; `/leadership`, `/leadership/[id]`        | `GET /leadership`                              | The leadership tree (server side, no key); `toLeadership` fails closed |
+| `leadership.server.ts` `getLeadership`; `/leadership`, `/leadership/[id]`        | `GET /leadership`                              | The leadership tree (server side, no key); `toLeadership` fails closed. Committee names `{en, ar}` from `name` and `nameAr` (Core ADR 0054; English only from an older Core), never from the site |
 | `leadership.server.ts` `getLeadership` → `boardLeadership`; `/` and `/about` | `GET /leadership` | The Board Administration's appointed leaders (Core ADR 0039); nothing named when there are none |
 | `statistics.server.ts` `getPublicStatistics`; `/` and `/about` | `GET /statistics` | The home and About figures and the annual record (Core ADR 0039); sections left out when off or unavailable |
 | `components/analytics/VisitBeacon.tsx` (browser, every page) | `POST /visits` | One visit a day per browser, no body; automated browsers send nothing (Core ADR 0039) |
@@ -100,7 +100,7 @@ allows no credentials.
 | `member-roles.ts` `fetchOwnLeadership`                              | `GET /me/leadership`                           | Own appointments (each with `grantsAccess`, Core ADR 0027), requests, limits and dashboard access (leadership card)             |
 | `membership-options.ts` `fetchMembershipOptions`                    | `GET /membership-options`                      | "Try again" on `/register` after the server could not load the options                                                          |
 | `member-roles.ts` `submitSquEvidence`                               | `POST /me/verification/squ`                    | SQU student number and ID card evidence (multipart)                                                                             |
-| `member-roles.ts` `fetchLeadershipOptions`                          | `GET /me/leadership/options`                   | Committees with active teams; requestable positions                                                                             |
+| `member-roles.ts` `fetchLeadershipOptions`                          | `GET /me/leadership/options`                   | Committees with active teams; requestable positions. Committee names from `name` and `nameAr` (Core ADR 0054), here and in `/me/leadership`                                                                             |
 | `member-roles.ts` `requestLeadership`                               | `POST /me/leadership/requests`                 | Request Chief or Assistant Chief of a committee (`teamId: null`) or of one of its teams                                         |
 | `member-committees.ts` `fetchOwnCommittees`                        | `GET /me/committees`                           | The member's committee and team, and the committees open now (Core ADR 0038) |
 | `member-committees.ts` `changeOwnCommittee`                        | `PATCH /me/committees`                         | `{from, committee, team}`: join, change or leave the team, move, or leave; no approval; answers with the new state |
@@ -133,7 +133,9 @@ The website does **not** call `GET /health`.
     event;
   - `endsAt` (Core ADR 0051) to the view's `end` when it is a date after the start (otherwise it is
     dropped, not the event): the time range, and an event counts as past once it ends;
-  - `committeeName` to a known committee or a plain name (the event page no longer shows it);
+  - `committeeName` and `committeeNameAr` (Core ADR 0054) to the organiser's name in both
+    languages: the Arabic name when Core sends one, otherwise the English name in both. The site
+    keeps no list of committees (the home page's events section shows it; the event page doesn't);
   - `registration` (Core ADR 0053) to the panel state and how people register (`registerBy`): the
     method, the dates, and the link or address. `parseEventRegistration` drops a registration whose
     method or state is unknown, whose link is not an ordinary `http`/`https` address with a real

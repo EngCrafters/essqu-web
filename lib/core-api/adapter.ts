@@ -1,7 +1,6 @@
 import type { DrawingId } from '@/components/ui/drawings'
 import type { HomeEvent } from '@/content/events'
 import type { EventView, Written } from '@/content/platform/events'
-import { COMMITTEES } from '@/content/structure'
 import type { Localized } from '@/lib/i18n'
 import { imageSrcSet, STORED_LONGEST } from './images'
 import type { CoreEvent } from './types'
@@ -9,7 +8,7 @@ import { parseDescription, plainDescription, shownText } from '@/lib/event-descr
 
 /*
  * Core API DTO → the site's own view models. Presentation only: it takes the summary off a
- * description, picks a decorative drawing and recognises a committee the site already names. It invents no
+ * description and picks a decorative drawing. Committee names are Core's (Core ADR 0054). It invents no
  * facts: no type, end time, capacity, programme, discipline or photograph that Core didn't send
  * (an end time comes only from Core's `endsAt`, Core ADR 0051).
  */
@@ -100,18 +99,14 @@ export function drawingFor(id: string): DrawingId {
   return EVENT_DRAWINGS[(hash >>> 0) % EVENT_DRAWINGS.length]!
 }
 
-const normalise = (s: string) => s.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()
-
 /**
- * The organising committee: when Core's name is exactly one the site already lists (in English or
- * Arabic), that committee's id, so the page shows its bilingual name and links to the structure.
- * Otherwise Core's name as written. No fuzzy matching: a near miss would name the wrong committee.
+ * The organising committee's name as Core's database holds it (Core ADR 0054): the English name, and
+ * the Arabic one when the committee has it (otherwise the English name in both). The site keeps no
+ * list of committees, so a name changed in the dashboard shows here as soon as Core sends it.
  */
-export function organiserFor(committeeName: string): { organizer?: string; organizerName?: Localized } {
+export function organiserFor(committeeName: string, committeeNameAr?: string | null): { organizerName?: Localized } {
   if (!committeeName) return {}
-  const key = normalise(committeeName)
-  const known = COMMITTEES.find((c) => normalise(c.name.en) === key || normalise(c.name.ar) === key)
-  return known ? { organizer: known.id } : { organizerName: both(committeeName) }
+  return { organizerName: { en: committeeName, ar: committeeNameAr || committeeName } }
 }
 
 /** An event's registration state, and how people register; an older Core says only whether it is open here. */
@@ -136,7 +131,7 @@ export function toEventView(event: CoreEvent): EventView {
     about: [],
     description,
     disciplines: [],
-    ...organiserFor(event.committeeName),
+    ...organiserFor(event.committeeName, event.committeeNameAr),
     ...registrationOf(event),
     schedule: [],
     drawing: drawingFor(event.id),
@@ -161,15 +156,14 @@ function coverImage(eventId: string, coverImageUrl: string, alt: Localized) {
   return version.endsWith('.webp') ? { src, alt, srcSet: imageSrcSet(src, STORED_LONGEST.event) } : { src, alt }
 }
 
-/** The committee's name as shown: the site's bilingual name for one it lists, otherwise Core's. */
-export function organiserName(committeeName: string): Localized | undefined {
-  const { organizer, organizerName } = organiserFor(committeeName)
-  return organizer ? COMMITTEES.find((c) => c.id === organizer)?.name : organizerName
+/** The committee's name as shown, in both languages (see organiserFor). */
+export function organiserName(committeeName: string, committeeNameAr?: string | null): Localized | undefined {
+  return organiserFor(committeeName, committeeNameAr).organizerName
 }
 
 /** The homepage's events section. */
 export function toHomeEvent(event: CoreEvent): HomeEvent {
-  const organiser = organiserName(event.committeeName)
+  const organiser = organiserName(event.committeeName, event.committeeNameAr)
   const title = titleOf(event)
   return {
     id: event.id,

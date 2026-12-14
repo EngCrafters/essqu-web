@@ -2,7 +2,8 @@
  * The public leadership tree from Core (`GET /v1/leadership`, Core ADR 0034): current Chiefs and
  * Assistant Chiefs by committee and team, from the appointments Core's dashboard manages. Parsing
  * fails closed: an unexpected field (an email, a note) makes the whole answer unusable, so private
- * data can never reach a page by accident.
+ * data can never reach a page by accident. Committee and team names are Core's, in both languages
+ * (Core ADR 0054): the site keeps no list of its own.
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -10,14 +11,17 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const POSITION = /^[a-z][a-z_]{1,39}$/
 
 export type Leader = { memberId: string; name: string; position: string; photo: string | null }
-export type LeadershipTeam = { id: string; name: { en: string; ar: string | null }; leaders: Leader[] }
-export type LeadershipCommittee = { id: string; slug: string; name: string; board: boolean; leaders: Leader[]; teams: LeadershipTeam[] }
+/** A name as the database holds it: English always, Arabic when the committee or team has one. */
+export type BilingualName = { en: string; ar: string | null }
+export type LeadershipTeam = { id: string; name: BilingualName; leaders: Leader[] }
+export type LeadershipCommittee = { id: string; slug: string; name: BilingualName; board: boolean; leaders: Leader[]; teams: LeadershipTeam[] }
 export type LeadershipPosition = { id: string; label: { en: string; ar: string } }
 export type Leadership = { positions: LeadershipPosition[]; committees: LeadershipCommittee[] }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const exactKeys = (v: Record<string, unknown>, keys: string[]) => Object.keys(v).length === keys.length && keys.every((k) => k in v)
 const text = (v: unknown, max = 200): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= max
+const COMMITTEE_KEYS = ['id', 'slug', 'name', 'board', 'leaders', 'teams']
 
 function leader(v: unknown, positions: Set<string>): Leader | null {
   if (!isObject(v) || !exactKeys(v, ['memberId', 'name', 'position', 'photo'])) return null
@@ -47,8 +51,10 @@ export function toLeadership(value: unknown): Leadership | null {
   const known = new Set(positions.map((p) => p.id))
   const committees: LeadershipCommittee[] = []
   for (const c of data.committees) {
-    if (!isObject(c) || !exactKeys(c, ['id', 'slug', 'name', 'board', 'leaders', 'teams'])) return null
+    // Core ADR 0054 adds nameAr, the Arabic name (null without one); an older Core sends English only.
+    if (!isObject(c) || !(exactKeys(c, COMMITTEE_KEYS) || exactKeys(c, [...COMMITTEE_KEYS, 'nameAr']))) return null
     if (typeof c.id !== 'string' || !UUID.test(c.id) || typeof c.slug !== 'string' || !SLUG.test(c.slug) || !text(c.name, 120)) return null
+    if (c.nameAr !== undefined && c.nameAr !== null && !text(c.nameAr, 120)) return null
     if (typeof c.board !== 'boolean' || !Array.isArray(c.teams) || c.teams.length > 50) return null
     const committeeLeaders = leaders(c.leaders, known)
     if (!committeeLeaders) return null
@@ -61,7 +67,8 @@ export function toLeadership(value: unknown): Leadership | null {
       if (!teamLeaders) return null
       teams.push({ id: t.id, name: { en: t.name.en, ar: (t.name.ar as string | null) ?? null }, leaders: teamLeaders })
     }
-    committees.push({ id: c.id, slug: c.slug, name: c.name, board: c.board, leaders: committeeLeaders, teams })
+    const name = { en: c.name, ar: typeof c.nameAr === 'string' ? c.nameAr : null }
+    committees.push({ id: c.id, slug: c.slug, name, board: c.board, leaders: committeeLeaders, teams })
   }
   if (committees.filter((c) => c.board).length > 1) return null
   return { positions, committees }

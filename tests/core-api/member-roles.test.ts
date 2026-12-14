@@ -101,6 +101,10 @@ describe('toOwnLeadership (the committee leadership card)', () => {
       roles.requests.map((r) => [r.id, r.level, r.team]),
       [['r-9', 'committee', null]],
     )
+    // The committee's names as Core's database holds them (Core ADR 0054); an older Core sends English only.
+    assert.deepEqual(roles.appointments[0]!.committee.name, { en: 'Technical Committee', ar: null })
+    const arabic = toOwnLeadership({ ...leadership, appointments: [{ ...committeeLevel, committee: { ...path.committee, nameAr: 'اللجنة التقنية' } }], requests: [] })!
+    assert.deepEqual(arabic.appointments[0]!.committee.name, { en: 'Technical Committee', ar: 'اللجنة التقنية' })
     assert.equal(toOwnLeadership(leadership)!.appointments[0]!.level, 'team')
     // A team that is present but malformed is dropped, never read as committee level.
     assert.equal(toOwnLeadership({ ...leadership, appointments: [{ ...committeeLevel, team: { id: 7 } }] })!.appointments.length, 0)
@@ -123,7 +127,7 @@ describe('toLeadershipOptions and team selection', () => {
       { id: 'c-1', name: 'Technical Committee', teams: [{ id: 't-1', name: { en: 'Development Team', ar: null } }] },
       { id: 'c-2', name: 'Empty Committee', teams: [] },
       { id: 'c-3', name: 'Broken', teams: [{ id: 't-9' }] },
-      { id: 'c-4', name: 'Media Committee', teams: [{ id: 't-4', name: { en: 'Design Team', ar: 'فريق التصميم' } }] },
+      { id: 'c-4', name: 'Media Committee', nameAr: 'اللجنة الإعلامية', teams: [{ id: 't-4', name: { en: 'Design Team', ar: 'فريق التصميم' } }] },
     ],
     positions: [
       { id: 'chief', label: { en: 'Chief', ar: 'رئيس' } },
@@ -144,6 +148,9 @@ describe('toLeadershipOptions and team selection', () => {
     assert.equal(options.requestsOpen, true)
     assert.equal(toLeadershipOptions({ committees: [], positions: [], requestsOpen: false })!.requestsOpen, false)
     assert.deepEqual(options.committees[0]!.teams[0]!.name, { en: 'Development Team', ar: null })
+    // Committee names as Core's database holds them (Core ADR 0054); an older Core sends English only.
+    assert.deepEqual(options.committees[3]!.name, { en: 'Media Committee', ar: 'اللجنة الإعلامية' })
+    assert.deepEqual(options.committees[0]!.name, { en: 'Technical Committee', ar: null })
     assert.deepEqual(
       options.positions.map((p) => p.id),
       ['chief'],

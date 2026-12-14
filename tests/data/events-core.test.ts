@@ -71,7 +71,7 @@ describe('Core mode', () => {
     if (page.status === 'ok') {
       assert.equal(page.source, 'core')
       assert.deepEqual(page.registration, { kind: 'core', baseUrl: 'https://api.essqu.com/v1' })
-      assert.equal(page.event.organizer, 'media')
+      assert.deepEqual(page.event.organizerName, { en: 'Media Committee', ar: 'Media Committee' })
       assert.deepEqual(
         page.related.map((e) => e.slug),
         [IDS.waitlist, IDS.past],

@@ -9,8 +9,9 @@ import styles from './Leadership.module.css'
 
 type Locale = 'en' | 'ar'
 
-export const committeeName = (committee: LeadershipCommittee, locale: Locale, c: LeadershipCopy) =>
-  (locale === 'ar' ? c.committeeNames[committee.slug] : undefined) ?? committee.name
+/** A committee's name in the page's language as the database holds it (Core ADR 0054); English without an Arabic one. */
+export const committeeName = (committee: Pick<LeadershipCommittee, 'name'>, locale: Locale) =>
+  locale === 'ar' ? (committee.name.ar ?? committee.name.en) : committee.name.en
 
 /**
  * The Board Administration's leaders as the first two rows: the first position's holder above,
@@ -103,7 +104,7 @@ export function LeadershipChart({ tree, locale, c }: { tree: Leadership; locale:
                   <article className={styles.card}>
                     {!('senior' in cm) && (
                       <h3 className={styles.committeeName} dir="auto">
-                        {committeeName(cm, locale, c)}
+                        {committeeName(cm, locale)}
                       </h3>
                     )}
                     {!('senior' in cm) && <Seats leaders={cm.leaders} positions={tree.positions} locale={locale} c={c} />}

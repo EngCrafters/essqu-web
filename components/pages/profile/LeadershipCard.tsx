@@ -133,7 +133,7 @@ function LeadershipDetails({
     team: chosenLevel === 'team' && !chosenTeam,
     position: !position,
   }
-  const teamLabel = (name: TeamName) => (locale === 'ar' && name.ar ? name.ar : name.en)
+  const nameLabel = (name: TeamName) => (locale === 'ar' && name.ar ? name.ar : name.en)
   const active = roles.appointments.filter((a) => a.active)
   const ended = roles.appointments.filter((a) => !a.active)
   const empty = roles.appointments.length === 0 && roles.requests.length === 0
@@ -305,7 +305,7 @@ function LeadershipDetails({
                   <option value="">{c.committeePlaceholder}</option>
                   {options.committees.map((x) => (
                     <option key={x.id} value={x.id}>
-                      {x.name}
+                      {nameLabel(x.name)}
                     </option>
                   ))}
                 </select>
@@ -365,7 +365,7 @@ function LeadershipDetails({
                     <option value="">{c.teamPlaceholder}</option>
                     {teams.map((x) => (
                       <option key={x.id} value={x.id}>
-                        {teamLabel(x.name)}
+                        {nameLabel(x.name)}
                       </option>
                     ))}
                   </select>
