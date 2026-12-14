@@ -77,8 +77,8 @@ export default async function LeaderProfilePage({ params }: { params: Promise<{ 
                   : c.profileRole(
                       label(r.position),
                       r.team
-                        ? `${locale === 'ar' ? (r.team.name.ar ?? r.team.name.en) : r.team.name.en} · ${committeeName(r.committee, locale, c)}`
-                        : committeeName(r.committee, locale, c),
+                        ? `${locale === 'ar' ? (r.team.name.ar ?? r.team.name.en) : r.team.name.en} · ${committeeName(r.committee, locale)}`
+                        : committeeName(r.committee, locale),
                     )}
               </li>
             ))}

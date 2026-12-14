@@ -47,16 +47,16 @@ describe('drawingFor', () => {
 })
 
 describe('organiserFor', () => {
-  it('recognises a committee the site already names, in English or Arabic', () => {
-    assert.deepEqual(organiserFor('Media Committee'), { organizer: 'media' })
-    assert.deepEqual(organiserFor('  media   committee '), { organizer: 'media' })
-    assert.deepEqual(organiserFor('اللجنة المالية'), { organizer: 'finance' })
+  it('names the committee as Core’s database does, in both languages (Core ADR 0054)', () => {
+    assert.deepEqual(organiserFor('Support and Assistance Committee', 'لجنة الدعم والاسناد'), {
+      organizerName: { en: 'Support and Assistance Committee', ar: 'لجنة الدعم والاسناد' },
+    })
   })
 
-  it('keeps any other committee name as Core wrote it, without guessing', () => {
-    assert.deepEqual(organiserFor('Support & Logistics Committee'), {
-      organizerName: { en: 'Support & Logistics Committee', ar: 'Support & Logistics Committee' },
-    })
+  it('keeps no list of its own: without an Arabic name, Core’s English name reads in both', () => {
+    for (const ar of [null, undefined, ''])
+      assert.deepEqual(organiserFor('Media Committee', ar), { organizerName: { en: 'Media Committee', ar: 'Media Committee' } })
+    assert.deepEqual(organiserFor(''), {})
   })
 })
 
@@ -92,9 +92,18 @@ describe('toHomeEvent', () => {
     assert.equal(home.end, undefined)
   })
 
-  it('names the organising committee: the site’s bilingual name, or Core’s as written', () => {
-    assert.deepEqual(toHomeEvent(event({ committeeName: 'Media Committee' })).organiser, { en: 'Media Committee', ar: 'اللجنة الإعلامية' })
+  it('names the organising committee as Core sends it, Arabic included (Core ADR 0054)', () => {
+    assert.deepEqual(toHomeEvent(event({ committeeName: 'Media Committee', committeeNameAr: 'اللجنة الإعلامية' })).organiser, {
+      en: 'Media Committee',
+      ar: 'اللجنة الإعلامية',
+    })
+    // An older Core, or a committee without an Arabic name: Core's English name, never a guess.
     assert.deepEqual(toHomeEvent(event({ committeeName: 'Evening Committee' })).organiser, { en: 'Evening Committee', ar: 'Evening Committee' })
+    // A malformed Arabic name reads as none.
+    assert.deepEqual(toHomeEvent(event({ committeeName: 'Evening Committee', committeeNameAr: 7 })).organiser, {
+      en: 'Evening Committee',
+      ar: 'Evening Committee',
+    })
     assert.equal('organiser' in toHomeEvent(event({ committeeName: '' })), false)
   })
 })

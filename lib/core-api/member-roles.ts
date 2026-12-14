@@ -33,7 +33,8 @@ export type SquState = {
 /** Committee-level leadership has no team (Core ADR 0026); team leadership names its team. */
 export type LeadershipLevel = 'committee' | 'team'
 export type RolePath = {
-  committee: { id: string; name: string }
+  /** The committee's names as Core's database holds them (Core ADR 0054). */
+  committee: { id: string; name: TeamName }
   team: { id: string; name: TeamName } | null
   level: LeadershipLevel
   position: { id: string; label: Localized }
@@ -69,7 +70,7 @@ export type OwnLeadership = {
 /** Every active committee, each with its active teams (often none), and the positions. */
 export type LeadershipOptions = {
   requestsOpen: boolean
-  committees: { id: string; name: string; teams: { id: string; name: TeamName }[] }[]
+  committees: { id: string; name: TeamName; teams: { id: string; name: TeamName }[] }[]
   positions: { id: string; label: Localized }[]
 }
 
@@ -79,11 +80,14 @@ const strOrNull = (v: unknown) => (str(v) ? v : null)
 const int = (v: unknown, fallback = 0) => (Number.isInteger(v) ? (v as number) : fallback)
 const localized = (v: unknown): Localized | null => (object(v) && str(v.en) && str(v.ar) ? { en: v.en, ar: v.ar } : null)
 const teamName = (v: unknown): TeamName | null => (object(v) && str(v.en) ? { en: v.en, ar: strOrNull(v.ar) } : null)
+/** A committee's name: Core's English `name`, and `nameAr` from Core ADR 0054 (absent from an older Core). */
+const committeeName = (v: Record<string, unknown>): TeamName | null => (str(v.name) ? { en: v.name, ar: strOrNull(v.nameAr) || null } : null)
 const SQU_STATUSES: readonly SquStatus[] = ['not_verified', 'pending', 'verified', 'rejected', 'revoked']
 const CANCELLATIONS: readonly CancellationReason[] = ['team_moved', 'team_inactive', 'team_archived', 'committee_archived']
 
 function toPath(v: Record<string, unknown>): RolePath | null {
-  const committee = object(v.committee) && str(v.committee.id) && str(v.committee.name) ? { id: v.committee.id, name: v.committee.name } : null
+  const name = object(v.committee) ? committeeName(v.committee) : null
+  const committee = object(v.committee) && str(v.committee.id) && name ? { id: v.committee.id, name } : null
   const position = object(v.position) && str(v.position.id) ? localized(v.position.label) : null
   if (!committee || !position || !object(v.position)) return null
   // No team is committee-level leadership; a team that is present must be valid.
@@ -171,12 +175,13 @@ export function toLeadershipOptions(v: unknown): LeadershipOptions | null {
     requestsOpen: v.requestsOpen !== false,
     // Every committee is offered (committee leadership needs no team); its teams may be none.
     committees: v.committees.flatMap((c) => {
-      if (!object(c) || !str(c.id) || !str(c.name)) return []
+      const name = object(c) ? committeeName(c) : null
+      if (!object(c) || !str(c.id) || !name) return []
       const teams = (Array.isArray(c.teams) ? c.teams : []).flatMap((t) => {
         const name = object(t) ? teamName(t.name) : null
         return object(t) && str(t.id) && name ? [{ id: t.id, name }] : []
       })
-      return [{ id: c.id, name: c.name, teams }]
+      return [{ id: c.id, name, teams }]
     }),
     positions: v.positions.flatMap((p) => {
       const label = object(p) ? localized(p.label) : null

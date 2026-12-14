@@ -54,13 +54,14 @@ export function CardFailure({ message, requestId, onRetry }: { message: string; 
 export function RolePathText({ path }: { path: RolePath }) {
   const { l, locale } = useI18n()
   const arrow = locale === 'ar' ? '←' : '→'
-  const team = (name: TeamName) => (locale === 'ar' && name.ar ? name.ar : name.en)
+  // Committee and team names as Core's database holds them (Core ADR 0054).
+  const named = (name: TeamName) => (locale === 'ar' && name.ar ? name.ar : name.en)
   return (
     <span className={m.path}>
-      <bdi>{path.committee.name}</bdi> <span aria-hidden="true">{arrow}</span>{' '}
+      <bdi>{named(path.committee.name)}</bdi> <span aria-hidden="true">{arrow}</span>{' '}
       {path.team ? (
         <>
-          <bdi>{team(path.team.name)}</bdi> <span aria-hidden="true">{arrow}</span>{' '}
+          <bdi>{named(path.team.name)}</bdi> <span aria-hidden="true">{arrow}</span>{' '}
         </>
       ) : null}
       <bdi>{l(path.position.label)}</bdi>
